@@ -158,7 +158,10 @@
   }
   body {
     @apply font-sans;
-    background: var(--parchment);
+    /* The hero's paper, so the strip of page the hero globe hangs into
+       below the hero is the same sheet, not a lighter one. Every section
+       below sets its own ground. */
+    background: var(--paper-deep);
     color: var(--base-dark);
   }
 }
@@ -186,8 +189,7 @@
 
 
   /**
-   * The unresolvable background haze, under the individual stars <StarField>
-   * renders on top. Hand-placed in three tiers of density, because a repeating
+   * A night sky's background haze, for the dark panels. Hand-placed in three tiers of density, because a repeating
    * pattern reads as a texture rather than a sky.
    *
    * Nothing here twinkles. A gradient stack can only be animated as one thing,
@@ -299,4 +301,195 @@
       animation: none;
     }
   }
+}
+
+/**
+ * The long page's vocabulary, ported from barrelman-landing so the two sites
+ * open a section the same way: an eyebrow, a fleuron rule, a display heading.
+ *
+ * Two departures, both colour. Barrelman's eyebrow is its rubric red and its
+ * night accent is brass; Parchment has one accent and it is --brand, so the
+ * eyebrow is blue on paper and a lifted blue on the night band, where the
+ * paper blue sinks into --space.
+ */
+:root {
+  --fog: #9fb2c6;
+  --brand-night: #5cb8ff;
+}
+
+@theme inline {
+  --color-fog: var(--fog);
+  --color-brand-night: var(--brand-night);
+}
+
+@layer components {
+  .eyebrow {
+    @apply text-caption font-medium text-brand;
+  }
+  .night .eyebrow {
+    color: var(--brand-night);
+  }
+
+  /** A ruled divider with a lozenge at its centre, as on an engraved plate. */
+  .fleuron {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: var(--rule-strong);
+  }
+  .fleuron::before,
+  .fleuron::after {
+    content: "";
+    height: 1px;
+    flex: 1;
+    background: currentColor;
+  }
+  .night .fleuron {
+    color: color-mix(in srgb, var(--night-ink) 22%, transparent);
+  }
+
+  /**
+   * The night band: Parchment's --space with paper ink on it. Anything
+   * inside picks up the night variants of the eyebrow, fleuron and buttons.
+   */
+  .night {
+    background: var(--space);
+    color: var(--night-ink);
+  }
+  .night :focus-visible {
+    outline-color: var(--brand-night);
+  }
+
+  /** Primary on the night band: the brand, lit from above. */
+  .btn-brand {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-md border border-white/15 bg-brand px-4 text-sm font-medium text-white depth-raised transition-colors;
+  }
+  .btn-brand:hover {
+    background: color-mix(in srgb, var(--brand) 88%, white);
+  }
+  .btn-brand:active {
+    @apply depth-pressed;
+  }
+
+  /** Secondary on the night band. */
+  .btn-night {
+    @apply inline-flex h-10 items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium text-night-ink depth-raised transition-colors;
+    border-color: color-mix(in srgb, var(--night-ink) 28%, transparent);
+  }
+  .btn-night:hover {
+    background: color-mix(in srgb, var(--night-ink) 10%, transparent);
+    border-color: color-mix(in srgb, var(--night-ink) 45%, transparent);
+  }
+  .btn-night:active {
+    @apply depth-pressed;
+  }
+
+  /**
+   * A panel on the night band. Not a lighter fill on its own — on --space that
+   * reads as a hole — but a hairline and a lit top edge, the way a pane of
+   * glass catches a light above it.
+   */
+  .pane {
+    @apply rounded-xl border;
+    background: color-mix(in srgb, var(--night-ink) 4%, transparent);
+    border-color: color-mix(in srgb, var(--night-ink) 11%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--night-ink) 8%, transparent);
+  }
+
+  /** Inline links, as barrelman sets them: underlined, thickening on hover. */
+  .link {
+    @apply underline decoration-1 underline-offset-[3px] transition-colors;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* Anchor jumps (pricing → waitlist) glide, unless motion is unwelcome. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/**
+ * The landing page's system. Every section is built from these, so the page
+ * has one width, one rhythm and one type scale rather than one per section.
+ */
+@layer components {
+  /** The content column: Barrelman's `.measure`, so the two sites share an edge. */
+  .shell {
+    @apply mx-auto w-full max-w-5xl px-6;
+  }
+  /** Vertical rhythm between sections: Barrelman's `.band`. */
+  .section {
+    @apply relative py-20 sm:py-28;
+  }
+  /** Section titles: the display face, one size everywhere. */
+  .title {
+    font-family: var(--font-title);
+    font-variation-settings: "EXPO" -12;
+    font-weight: 400;
+    line-height: 1.04;
+    font-size: clamp(2.1rem, 3.6vw, 3rem);
+    text-wrap: balance;
+  }
+  /** The paragraph under a title. */
+  .lede {
+    @apply text-lead leading-relaxed text-ink-soft;
+    text-wrap: pretty;
+  }
+
+  /**
+   * The hero's paper: --paper-deep with the engraved chart printed on it.
+   * Used wherever the page returns to that sheet, so it is one print.
+   */
+  .chart-paper {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--paper-deep);
+  }
+  .chart-paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/map.webp") top center / 100vw auto repeat-y;
+    opacity: 0.55;
+    pointer-events: none;
+  }
+}
+
+/**
+ * The night variant.
+ *
+ * The page is built on the brand tokens, so most of it follows from
+ * remapping them: paper becomes night, ink becomes light. What sits on night
+ * in both themes (the hero, the privacy band, dark tiles) uses --night-ink,
+ * which does not flip.
+ */
+:root {
+  --night-ink: #fff9f3;
+}
+@theme inline {
+  --color-night-ink: var(--night-ink);
+}
+:root.dark {
+  --parchment: #0c1a2c;
+  --paper-aged: #102035;
+  --paper-deep: #081628;
+  --base-dark: #f1e9dd;
+  --ink-soft: #9fb2c6;
+  --ink-hover: #ffffff;
+  --base-light: #33455c;
+  --rule: #1d2d42;
+  --rule-strong: #2c3e56;
+  --shadow: rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+/* The engraved chart, printed in light ink on night rather than dark on paper. */
+:root.dark .chart-paper::before {
+  filter: invert(1) hue-rotate(180deg);
+  opacity: 0.22;
 }

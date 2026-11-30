@@ -28,3 +28,20 @@ export const BARRELMAN_URL = "https://barrelman.dev";
 export const X_URL = "https://x.com/parchmentmaps";
 export const THREADS_URL = "https://www.threads.com/@parchmentmaps";
 export const INSTAGRAM_URL = "https://www.instagram.com/parchmentmaps/";
+
+// Where the landing page's live maps fetch vector tiles: the app server's
+// public Barrelman proxy, which answers with CORS `*` and a day of caching.
+// It is metered upstream on the app's key, so if the maps ever draw real
+// traffic, point PARCHMENT_TILES_URL at an unmetered demo key's host instead,
+// as barrelman-landing does.
+export const TILES_URL = "https://api.parchment.app/proxy/barrelman";
+
+// The changelog, for the footer and the release pill's neighbours.
+export const CHANGELOG_URL = `${GITHUB_URL}/blob/main/CHANGELOG.md`;
+
+// The app's embeddable map (parchment repo, web/src/embed): the real engine,
+// framed by the story section. Until the app serves it, <StoryMap> notices
+// that it never reports ready and falls back to stock MapLibre. Point
+// PARCHMENT_EMBED_URL at a local app (http://localhost:5199/embed.html) to
+// develop against it, or set it empty to force the fallback.
+export const EMBED_URL = `${APP_URL}/embed.html`;

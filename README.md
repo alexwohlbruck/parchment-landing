@@ -97,19 +97,14 @@ bun run preview
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 
-## Globe textures (offline build)
+## Map style
 
-Generate high‑quality equirectangular textures (albedo, roughness, bump) from open datasets:
+The fallback map's style (used when the app's embeddable map is unreachable)
+is baked from the app's own cartography:
 
 ```bash
-brew install gdal imagemagick   # prerequisites (macOS)
-chmod +x scripts/build-globe-textures.sh
-SIZE_W=16384 SIZE_H=8192 ./scripts/build-globe-textures.sh
+PARCHMENT_REPO=../parchment bun run build:map-style
 ```
 
-Outputs are written to `public/textures/globe/`:
-- `earth_albedo.png`
-- `earth_roughness.png`
-- `earth_bump.png`
-
-Adjust the color ramp at `scripts/colors-standard.txt` to tune the palette.
+The live map itself is the app's `/embed.html`; point `PARCHMENT_EMBED_URL`
+at a local app (e.g. `http://localhost:5199/embed.html`) to develop against it.
