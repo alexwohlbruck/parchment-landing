@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import tailwindcss from "@tailwindcss/vite";
 import {
@@ -34,6 +35,14 @@ export default defineNuxtConfig({
     preset: "netlify",
   },
   runtimeConfig: {
+    // Proves a request to the chapters' endpoints is this server rendering
+    // its own page (server/utils/page-origin.ts). Server-only; a fresh one
+    // each build unless set (NUXT_INTERNAL_KEY).
+    internalKey: randomUUID(),
+    // The Parchment API token the server plans the chapters with (sent as a
+    // bearer token, server-side only). Set NUXT_PARCHMENT_API_KEY; without
+    // it the server plans as an anonymous client, under the API's per-IP limit.
+    parchmentApiKey: "",
     // Google Apps Script web app that appends signups to the waitlist sheet.
     // Override per-environment with WAITLIST_SCRIPT_URL if the deployment changes.
     waitlistScriptUrl:

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 /**
- * The page's rail, on the right edge: a dot per section (the story's stops,
- * then the page's sections), the one in view lit, each a link to its
- * section by hash; and, along the same edge, a thin overlay scroll thumb in
- * place of the browser's bar, which only shows while the page is moving.
+ * The page's rail, on the right edge, in place of the browser's scroll bar:
+ * a dot per section (the story's stops, then the page's sections), the one
+ * in view lit, each a link to its section by hash.
  *
  * The section in view is written to the address (replaceState, so it is not
  * a history entry each); a hash on arrival, or a hash link anywhere, takes
@@ -26,15 +25,12 @@ const props = defineProps<{
 }>();
 
 const active = ref(0);
-const thumb = ref({ top: 0, height: 0, shown: false });
-let hideTimer: ReturnType<typeof setTimeout> | undefined;
 let frame = 0;
 
 function update() {
   frame = 0;
   const y = window.scrollY;
   const h = window.innerHeight;
-  const doc = document.documentElement.scrollHeight;
   // The section in view: the last one started by a third of the way down the screen.
   let at = 0;
   props.sections.forEach((s, i) => {
@@ -46,10 +42,6 @@ function update() {
     const hash = at === 0 ? " " : `#${id}`;
     if ((location.hash || " ") !== hash) history.replaceState(history.state, "", at === 0 ? location.pathname + location.search : hash);
   }
-  const height = Math.max(32, (h / doc) * h);
-  thumb.value = { top: (y / Math.max(1, doc - h)) * (h - height), height, shown: true };
-  clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => (thumb.value = { ...thumb.value, shown: false }), 900);
 }
 const onScroll = () => {
   if (!frame) frame = requestAnimationFrame(update);
@@ -90,7 +82,6 @@ onMounted(() => {
   // After the first layout, so the sections know where they are.
   requestAnimationFrame(() => {
     if (!fromHash(true)) update();
-    thumb.value = { ...thumb.value, shown: false };
   });
 });
 onBeforeUnmount(() => {
@@ -98,12 +89,11 @@ onBeforeUnmount(() => {
   window.removeEventListener("resize", onScroll);
   document.removeEventListener("click", onClick);
   cancelAnimationFrame(frame);
-  clearTimeout(hideTimer);
 });
 </script>
 
 <template>
-  <nav class="rail fixed right-3 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-center gap-2.5 sm:flex" :class="night && 'night'" aria-label="Sections">
+  <nav class="rail fixed right-0 top-1/2 z-50 hidden -translate-y-1/2 flex-col items-center gap-2.5 sm:flex" :class="night && 'night'" aria-label="Sections">
     <a
       v-for="(s, i) in sections"
       :key="s.id"
@@ -117,11 +107,11 @@ onBeforeUnmount(() => {
       <span class="label pointer-events-none absolute right-6 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium opacity-0 transition-opacity group-hover:opacity-100">{{ s.label }}</span>
     </a>
   </nav>
-  <div class="thumb pointer-events-none fixed right-[3px] top-0 z-50 w-[3px] rounded-full" :class="[thumb.shown && 'shown', night && 'night']" :style="{ height: `${thumb.height}px`, transform: `translateY(${thumb.top}px)` }" aria-hidden="true" />
 </template>
 
 <style scoped>
 .rail {
+  background: none;
   --mark: var(--base-dark);
   --mark-soft: color-mix(in srgb, var(--base-dark) 28%, transparent);
   --label-bg: color-mix(in srgb, var(--parchment) 85%, transparent);
@@ -151,25 +141,15 @@ onBeforeUnmount(() => {
 .label {
   color: var(--mark);
   background: var(--label-bg);
-  backdrop-filter: blur(8px);
+  visibility: hidden;
+}
+.dot:hover .label {
+  visibility: visible;
 }
 .dot:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
   border-radius: 999px;
-}
-.thumb {
-  background: color-mix(in srgb, var(--base-dark) 38%, transparent);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  will-change: transform;
-}
-.thumb.night {
-  background: color-mix(in srgb, var(--night-ink) 40%, transparent);
-}
-.thumb.shown {
-  opacity: 1;
-  transition-duration: 0.1s;
 }
 @media (prefers-reduced-motion: reduce) {
   .mark {

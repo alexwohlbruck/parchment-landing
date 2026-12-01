@@ -63,8 +63,18 @@ const mapTheme = computed(() => (isDark.value ? "dark" : "light") as "light" | "
 const THEME_AT = 0.86;
 /** The basemap actually on screen (it changes behind StoryMap's fade): what the lines over it are set for. */
 const mapOnScreen = ref<"light" | "dark">("dark");
+/** On the server, proof this is the page, and who its visitor is (server/utils/page-origin.ts). */
+function internalHeaders() {
+  const event = useRequestEvent();
+  const visitor = event?.node.req.headers["x-nf-client-connection-ip"] ?? event?.node.req.socket?.remoteAddress ?? "";
+  return { "x-landing-internal": String(useRuntimeConfig().internalKey ?? ""), "x-landing-visitor": String(visitor) };
+}
 const { data: storyCity } = await useAsyncData("story-city", () =>
-  $fetch<{ fallback: boolean | null }>("/api/story-city", { query: { near: nearOf(city.value) } }).catch(() => ({ fallback: null })),
+  $fetch<{ fallback: boolean | null }>("/api/story-city", {
+    query: { near: nearOf(city.value) },
+    // Rendered on the server, the page proves it is the page (server/utils/page-origin.ts).
+    headers: import.meta.server ? internalHeaders() : undefined,
+  }).catch(() => ({ fallback: null })),
 );
 if (storyCity.value?.fallback && kmBetween(city.value.center, NEW_YORK.center) > STORY_RADIUS_KM) city.value = NEW_YORK;
 const route = useRoute();
@@ -449,8 +459,9 @@ const closing = ref(0);
 /** Where the page's top edge is, from the top of the screen (px). */
 const pageTop = ref(Infinity);
 const open = computed(() => (still ? 1 : ease(clamp(progress.value / 0.25))));
-const inset = computed(() => (1 - open.value) * (width.value < 640 ? 8 : 14));
-const radius = computed(() => (1 - open.value) * 28);
+// Full-bleed from the start: no frame round the hero.
+const inset = computed(() => 0);
+const radius = computed(() => 0);
 /**
  * The hero's frame on the sides and the bottom, the top full-bleed; at the
  * end, the sides and the bottom frame again — the bottom edge riding just
@@ -996,9 +1007,6 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- The mat round the hero's window: dark in either theme, gone as the
-       window opens to full-bleed. -->
-  <div v-if="!still" class="hero-mat pointer-events-none fixed inset-0 z-[9]" :style="{ opacity: 1 - open }" aria-hidden="true" />
   <StoryMap
     :scene="scene"
     :preload="storyPreload(city)"
@@ -1043,9 +1051,6 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
-.hero-mat {
-  background: color-mix(in srgb, var(--space) 72%, #000);
-}
 /* `?still`: nothing on the page but the map. */
 html.still body * {
   visibility: hidden;
