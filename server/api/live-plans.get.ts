@@ -7,6 +7,7 @@
 import { livePlans } from "../utils/live-plans";
 
 export default defineEventHandler(async (event) => {
+  requirePageOrigin(event);
   const near = String(getQuery(event).near ?? "");
   const [lat, lng, ...name] = near.split(",");
   const la = Number(lat);
@@ -14,8 +15,9 @@ export default defineEventHandler(async (event) => {
   if (!Number.isFinite(la) || !Number.isFinite(ln) || Math.abs(la) > 85 || Math.abs(ln) > 180) {
     throw createError({ statusCode: 400, statusMessage: "near=lat,lng,Name" });
   }
-  const plans = await livePlans({ lat: la, lng: ln, name: name.join(",").trim() || "Your city" });
-  // Browsers and CDNs may keep it briefly: departures go stale.
-  setHeader(event, "Cache-Control", "public, max-age=60, stale-while-revalidate=240");
+  const plans = await livePlans({ lat: la, lng: ln, name: name.join(",").trim() || "Your city" }, clientKey(event));
+  // The visitor's browser may keep it briefly (departures go stale); no shared cache, which would answer without the origin check.
+  setHeader(event, "Cache-Control", "private, max-age=60");
+  setHeader(event, "Vary", "Origin, Referer");
   return plans;
 });

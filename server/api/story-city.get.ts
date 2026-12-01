@@ -9,11 +9,12 @@
 import { peekFallback } from "../utils/live-plans";
 
 export default defineEventHandler((event) => {
+  requirePageOrigin(event);
   const near = String(getQuery(event).near ?? "");
   const [lat, lng, ...name] = near.split(",");
   const la = Number(lat);
   const ln = Number(lng);
-  if (!Number.isFinite(la) || !Number.isFinite(ln)) throw createError({ statusCode: 400, statusMessage: "near=lat,lng,Name" });
+  if (!Number.isFinite(la) || !Number.isFinite(ln) || Math.abs(la) > 85 || Math.abs(ln) > 180) throw createError({ statusCode: 400, statusMessage: "near=lat,lng,Name" });
   setHeader(event, "Cache-Control", "no-store");
-  return { fallback: peekFallback({ lat: la, lng: ln, name: name.join(",").trim() || "Your city" }) };
+  return { fallback: peekFallback({ lat: la, lng: ln, name: name.join(",").trim() || "Your city" }, clientKey(event)) };
 });

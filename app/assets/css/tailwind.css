@@ -499,11 +499,17 @@
 
 /*
  * No browser scroll bar: the page runs edge to edge under where it would be,
- * and PageRail draws a thin overlay thumb that only shows while scrolling.
+ * and PageRail's section dots on the right are the page's only scroll
+ * indicator. Hidden on whichever element turns out to be the scroller.
  */
-html {
+html,
+body {
   scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-html::-webkit-scrollbar {
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
   display: none;
+  width: 0;
+  height: 0;
 }

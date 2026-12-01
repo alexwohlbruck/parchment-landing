@@ -84,8 +84,11 @@ export function metres(a: { lat: number; lng: number }, b: { lat: number; lng: n
 
 async function api(path: string, init?: { method?: string; body?: unknown }, timeoutMs = 20_000): Promise<any> {
   try {
+    const key = useRuntimeConfig().parchmentApiKey as string | undefined;
     return await $fetch(`${API}${path}`, {
       method: (init?.method ?? "GET") as "GET" | "POST",
+      // The landing's own token: its own budget at the API, not the anonymous per-IP one.
+      headers: key ? { Authorization: `Bearer ${key}` } : undefined,
       body: init?.body as Record<string, unknown> | undefined,
       timeout: timeoutMs,
       retry: 0,
@@ -223,14 +226,75 @@ export function recordedNewYork(): LivePlans {
 }
 
 // ---- The cache: per city, a few minutes, stale while it re-plans --------------
+//
+// Every fresh plan costs the API a dozen or two requests (searches, two
+// plans per candidate pair, an amenity search per chip), all of them from
+// this server's one address, so all of them out of one rate-limit budget
+// there. So: one plan per patch of ground, however its name is spelled; a
+// bounded cache; and a budget on fresh plans, per visitor and overall. A
+// visitor over budget is told the story in New York (the recorded plan),
+// not refused. In memory, per server instance: a serverless deploy runs
+// several, each with its own (a bound per instance is still a bound).
 
 const FRESH_MS = 5 * 60_000;
 const STALE_MS = 30 * 60_000;
-const cache = new Map<string, { at: number; value: LivePlans; pending?: Promise<LivePlans> }>();
+/** Most cities kept; the least recently planned go first. */
+const MAX_CACHED = 300;
+/** The ground a plan stands for: degrees of latitude and longitude, about 5 km. */
+const GRID_DEG = 0.05;
+/** Fresh plans allowed per window: per visitor, and overall. */
+const BUDGET_WINDOW_MS = 10 * 60_000;
+const PER_VISITOR = 4;
+// With the landing's own API token the API does not limit it, so the overall
+// cap is only a ceiling on what the landing will spend; without one, it shares
+// the anonymous per-IP budget and stays well inside it.
+const OVERALL_WITH_KEY = 200;
+const OVERALL_ANONYMOUS = 40;
+const overall = () => (useRuntimeConfig().parchmentApiKey ? OVERALL_WITH_KEY : OVERALL_ANONYMOUS);
+
+const cache = new Map<string, { at: number; value: LivePlans }>();
 const inFlight = new Map<string, Promise<LivePlans>>();
 
-/** A key per city: its name and its centre to a couple of kilometres. */
-const keyFor = (near: Place) => `${near.name.toLowerCase()}|${near.lat.toFixed(2)}|${near.lng.toFixed(2)}`;
+const snap = (v: number) => Math.round(v / GRID_DEG) * GRID_DEG;
+/** A key per patch of ground; the name a caller gives does not enter it. */
+const keyFor = (near: Place) => `${snap(near.lat).toFixed(2)}|${snap(near.lng).toFixed(2)}`;
+
+/**
+ * The place to plan for: on the grid, named for the hand-picked city it is
+ * in when there is one, else the caller's name, kept to letters and the
+ * like and to a sensible length (it is shown as the story's city).
+ */
+export function normalise(near: Place): Place {
+  const lat = snap(near.lat);
+  const lng = snap(near.lng);
+  const known = PAIRS.find((p) => metres({ lat, lng }, p.destination) < PAIR_RADIUS_M);
+  const name = known?.city ?? (near.name.normalize("NFC").replace(/[^\p{L}\p{N} .,'’-]/gu, "").trim().slice(0, 48) || "Your city");
+  return { lat, lng, name };
+}
+
+/** Fixed-window counters for fresh plans. */
+const spent = new Map<string, { count: number; resetAt: number }>();
+function withinBudget(visitor: string) {
+  const now = Date.now();
+  for (const [k, v] of spent) if (v.resetAt <= now) spent.delete(k);
+  const take = (key: string, limit: number) => {
+    const b = spent.get(key);
+    return !b || b.count < limit;
+  };
+  if (!take("*", overall()) || !take(visitor, PER_VISITOR)) return false;
+  for (const key of ["*", visitor]) {
+    const b = spent.get(key);
+    if (b) b.count++;
+    else spent.set(key, { count: 1, resetAt: now + BUDGET_WINDOW_MS });
+  }
+  return true;
+}
+
+function remember(key: string, entry: { at: number; value: LivePlans }) {
+  cache.delete(key);
+  cache.set(key, entry);
+  while (cache.size > MAX_CACHED) cache.delete(cache.keys().next().value!);
+}
 
 function refresh(key: string, near: Place): Promise<LivePlans> {
   const running = inFlight.get(key);
@@ -240,7 +304,7 @@ function refresh(key: string, near: Place): Promise<LivePlans> {
     .catch(() => recordedNewYork())
     .then((value) => {
       // A fallback is not cached for long: the next visitor tries live again.
-      cache.set(key, { at: value.live ? Date.now() : Date.now() - FRESH_MS + 30_000, value });
+      remember(key, { at: value.live ? Date.now() : Date.now() - FRESH_MS + 30_000, value });
       return value;
     })
     .finally(() => inFlight.delete(key));
@@ -248,11 +312,16 @@ function refresh(key: string, near: Place): Promise<LivePlans> {
   return job;
 }
 
-export async function livePlans(near: Place): Promise<LivePlans> {
+/** The plans for a place, from the cache, or planned fresh if the budget allows; `visitor` is who is asking. */
+export async function livePlans(place: Place, visitor: string): Promise<LivePlans> {
+  const near = normalise(place);
   const key = keyFor(near);
   const hit = cache.get(key);
   const age = hit ? Date.now() - hit.at : Infinity;
   if (hit && age < FRESH_MS) return hit.value;
+  const running = inFlight.get(key);
+  if (running) return hit && age < STALE_MS ? hit.value : running;
+  if (!withinBudget(visitor)) return hit?.value ?? recordedNewYork();
   if (hit && age < STALE_MS) {
     void refresh(key, near);
     return hit.value;
@@ -265,8 +334,8 @@ export async function livePlans(near: Place): Promise<LivePlans> {
  * fell back to New York (`true`), planned live (`false`), or are not in yet
  * (`null`). Starts them planning if they are not.
  */
-export function peekFallback(near: Place): boolean | null {
-  const hit = cache.get(keyFor(near));
-  void livePlans(near).catch(() => {});
+export function peekFallback(place: Place, visitor: string): boolean | null {
+  const hit = cache.get(keyFor(normalise(place)));
+  void livePlans(place, visitor).catch(() => {});
   return hit ? !hit.value.live : null;
 }
