@@ -116,6 +116,8 @@ onBeforeUnmount(() => clearTimeout(collapseTimer));
       </ul>
 
       <div class="flex shrink-0 items-center gap-1">
+        <!-- Small controls the page adds beside the CTA (the theme toggle). -->
+        <slot name="actions" />
         <!--
           The bar carries the CTA only where it also carries the links. Below
           `md` both live in the sheet instead, so the bar is a lockup and a

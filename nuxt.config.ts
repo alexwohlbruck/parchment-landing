@@ -3,11 +3,14 @@ import tailwindcss from "@tailwindcss/vite";
 import {
   APP_URL,
   BARRELMAN_URL,
+  CHANGELOG_URL,
   DOCS_URL,
+  EMBED_URL,
   GITHUB_URL,
   INSTAGRAM_URL,
   RELEASES_URL,
   THREADS_URL,
+  TILES_URL,
   X_URL,
 } from "./app/lib/links";
 
@@ -52,6 +55,10 @@ export default defineNuxtConfig({
       githubUrl: GITHUB_URL,
       releasesUrl: RELEASES_URL,
       barrelmanUrl: process.env.BARRELMAN_URL || BARRELMAN_URL,
+      tilesUrl: process.env.PARCHMENT_TILES_URL || TILES_URL,
+      // `??`, not `||`: an empty PARCHMENT_EMBED_URL means "no embed".
+      embedUrl: process.env.PARCHMENT_EMBED_URL ?? EMBED_URL,
+      changelogUrl: CHANGELOG_URL,
       // No env overrides on these: a staging deploy points at staging APIs,
       // not at a staging Instagram.
       xUrl: X_URL,
@@ -62,6 +69,16 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: "Parchment",
+      // The theme, before first paint: the stored choice, else the system's.
+      // Inline and first so a dark-mode reader never sees a flash of paper.
+      // The key is useSiteTheme's THEME_STORAGE_KEY.
+      script: [
+        {
+          innerHTML:
+            "(function(){try{var t=localStorage.getItem('parchment-landing-theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;if(d)document.documentElement.classList.add('dark')}catch(e){}})()",
+          tagPosition: "head",
+        },
+      ],
       meta: [
         { name: "viewport", content: "width=device-width, initial-scale=1" },
         {
@@ -99,26 +116,6 @@ export default defineNuxtConfig({
           rel: "icon",
           type: "image/svg+xml",
           href: "/favicon.svg",
-        },
-        // Warm the globe textures early — they're otherwise only requested
-        // after the JS bundle hydrates and three initializes.
-        //
-        // `crossorigin` because three's ImageLoader sets `crossOrigin =
-        // 'anonymous'`: without it the preload key does not match the image
-        // request and the browser downloads both textures a second time.
-        {
-          rel: "preload",
-          as: "image",
-          type: "image/webp",
-          href: "/textures/earth_albedo.webp",
-          crossorigin: "",
-        },
-        {
-          rel: "preload",
-          as: "image",
-          type: "image/webp",
-          href: "/textures/clouds.webp",
-          crossorigin: "",
         },
       ],
     },

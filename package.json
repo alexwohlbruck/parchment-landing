@@ -13,10 +13,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "nuxt typecheck",
-    "build:globe": "SIZE_W=2048 SIZE_H=1024 ./scripts/build-globe-textures.sh && BRIGHT=1.18 SAT=1.28 POSTERIZE=6 node ./scripts/postprocess-globe.js",
-    "build:globe:4k": "SIZE_W=4096 SIZE_H=2048 ./scripts/build-globe-textures.sh && BRIGHT=1.12 SAT=1.18 POSTERIZE=4 node ./scripts/postprocess-globe.js",
-    "build:globe:std": "COLORS_FILE=./scripts/colors-standard.txt SIZE_W=2048 SIZE_H=1024 ./scripts/build-globe-textures.sh && node ./scripts/postprocess-globe.js",
-    "build:albedo:mapbox": "./scripts/render-mapbox-albedo.sh"
+    "build:map-style": "node scripts/build-map-style.mjs"
   },
   "dependencies": {
     "@parchment/design": "github:alexwohlbruck/parchment-design",
@@ -27,13 +24,12 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-vue-next": "^0.539.0",
-    "mbgl-renderer": "^0.9.0",
+    "maplibre-gl": "6.1.0",
     "nuxt": "^4.0.1",
     "reka-ui": "^2.4.1",
     "shadcn-nuxt": "2.2.0",
     "tailwind-merge": "^3.3.1",
     "tailwindcss": "^4.1.11",
-    "three": "0.161",
     "tw-animate-css": "^1.3.6",
     "vee-validate": "^4.15.1",
     "vue": "^3.5.18",
@@ -42,7 +38,6 @@
     "zod": "^4.0.17"
   },
   "devDependencies": {
-    "@types/three": "^0.179.0",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/test-utils": "^2.4.11",
     "happy-dom": "^20.11.1",
