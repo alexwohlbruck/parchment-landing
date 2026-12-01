@@ -12,10 +12,12 @@ const links = [
   { href: config.barrelmanUrl as string, label: "Barrelman", external: true },
 ];
 const cta = { href: config.appUrl as string, label: "Launch app →" };
+/** Over the night hero and the globe, the nav wears the dark theme (MapStory decides when). */
+const overNight = useState("nav-over-night", () => true);
 </script>
 
 <template>
-  <div class="relative z-40">
+  <div class="relative z-40" :class="overNight && 'dark'">
     <UiNavbar :links="links" :cta="cta">
       <template #brand>
         <a href="/" class="flex shrink-0 items-center gap-2 text-base-dark">

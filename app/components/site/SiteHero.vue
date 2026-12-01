@@ -22,7 +22,8 @@ const fadeUp = (delay: number) =>
 </script>
 
 <template>
-  <section id="hero" class="relative h-full">
+  <!-- Night in either theme: the hero is the night sky, so it wears the dark theme throughout. -->
+  <section id="hero" class="dark relative h-full">
 
     <div class="shell relative z-20 flex flex-col items-center pt-32 text-center sm:pt-36">
       <ClientOnly>

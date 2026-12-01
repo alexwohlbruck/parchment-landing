@@ -475,7 +475,10 @@
 @theme inline {
   --color-night-ink: var(--night-ink);
 }
-:root.dark {
+/* The whole page in the dark theme, or one part of it (the night hero, the
+   nav over it) wearing it whatever the page's theme. */
+:root.dark,
+.dark {
   --parchment: #0c1a2c;
   --paper-aged: #102035;
   --paper-deep: #081628;
@@ -492,4 +495,15 @@
 :root.dark .chart-paper::before {
   filter: invert(1) hue-rotate(180deg);
   opacity: 0.22;
+}
+
+/*
+ * No browser scroll bar: the page runs edge to edge under where it would be,
+ * and PageRail draws a thin overlay thumb that only shows while scrolling.
+ */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
 }

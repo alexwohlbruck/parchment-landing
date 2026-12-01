@@ -60,7 +60,7 @@ const mapTheme = computed(() => (isDark.value ? "dark" : "light") as "light" | "
  * is the page's. Past the globe, once the planet fills the frame; the map
  * fades through paper as it switches (StoryMap).
  */
-const THEME_AT = 0.82;
+const THEME_AT = 0.86;
 /** The basemap actually on screen (it changes behind StoryMap's fade): what the lines over it are set for. */
 const mapOnScreen = ref<"light" | "dark">("dark");
 const { data: storyCity } = await useAsyncData("story-city", () =>
@@ -452,8 +452,8 @@ const open = computed(() => (still ? 1 : ease(clamp(progress.value / 0.25))));
 const inset = computed(() => (1 - open.value) * (width.value < 640 ? 8 : 14));
 const radius = computed(() => (1 - open.value) * 28);
 /**
- * The hero's frame on every side; at the end, the sides and the bottom
- * frame again while the top stays full-bleed — the bottom edge riding just
+ * The hero's frame on the sides and the bottom, the top full-bleed; at the
+ * end, the sides and the bottom frame again — the bottom edge riding just
  * above the page as it comes up, rounded where it meets it.
  */
 const clip = computed(() => {
@@ -463,10 +463,40 @@ const clip = computed(() => {
   const covered = Number.isFinite(pageTop.value) ? Math.max(0, height.value - pageTop.value) : 0;
   const bottom = Math.max(inset.value, covered + gap);
   const lower = Math.max(radius.value, c * 28);
-  return `inset(${inset.value}px ${side}px ${bottom}px ${side}px round ${radius.value}px ${radius.value}px ${lower}px ${lower}px)`;
+  // The top is always flush with the screen: a strip of paper above the
+  // window, under the nav, only cut the nav in two.
+  return `inset(0px ${side}px ${bottom}px ${side}px round 0px 0px ${lower}px ${lower}px)`;
 });
 // Navy over the sky while it is the hero's; black space once in orbit.
 const navy = computed(() => (still ? 0 : 1 - ease(clamp(progress.value / 0.4375))));
+/**
+ * The exposure glow over the light page's switch to the day map: it swells
+ * as the scroll nears THEME_AT until it fills the screen white where the map
+ * recolours, then fades out past it; tied to the scroll both ways.
+ */
+/**
+ * How far before the switch the glow starts to swell, how long it holds
+ * white on either side of it (so the recolouring is never seen), and how
+ * far after it is gone.
+ */
+// Starts just after the globe's stop (STOPS: 0.6875), so it is part of the
+// way down to the city, never of resting on the globe.
+const GLOW_BEFORE = 0.15;
+const GLOW_HOLD = 0.03;
+// Gone just as the city stop (1) is reached.
+const GLOW_AFTER = 0.1;
+/** How the glow swells (0–1) on the way to the switch, and how much of it is left (1–0) past it. */
+const glow = computed(() => {
+  if (still || mapTheme.value !== "light") return { swell: 0, left: 0 };
+  const d = progress.value - THEME_AT;
+  const smooth = (x: number) => { const g = clamp(x); return g * g * (3 - 2 * g); };
+  // Swells to fill the screen, holds white over the switch, then simply fades away.
+  return {
+    // Eased in: barely there at first, gathering toward the switch.
+    swell: d < -GLOW_HOLD ? clamp(1 + (d + GLOW_HOLD) / GLOW_BEFORE) ** 1.8 : 1,
+    left: d < GLOW_HOLD ? 1 : 1 - smooth((d - GLOW_HOLD) / GLOW_AFTER),
+  };
+});
 
 const heroStyle = computed(() => ({
   opacity: 1 - clamp(progress.value / 0.175),
@@ -476,76 +506,39 @@ const heroStyle = computed(() => ({
 // ---- The way down ---------------------------------------------------------------
 
 /**
- * Two lines on the way down, set in Exposure — the display face whose one
- * axis is photographic exposure — and typed. The scroll only decides when a
- * line starts; the typing runs at its own steady pace, the same every time.
- * Each letter lands at its own exposure and eases, once, into the face's
- * one weight, so the line inks in unevenly and settles even. A line fades
- * when the scroll leaves its stretch, and types afresh if it comes back.
+ * Two lines on the way down, set in Exposure. The scroll decides when a line
+ * is up; its letters come into focus one after another, each settling from
+ * a little large, and blur away the same way when the scroll leaves.
  */
 const beats = computed(() => [
   // Each line up at one of the stops (see STOPS): the globe, then the city.
-  { text: "The entire planet.", from: 0.5, to: 0.85 },
+  { text: "The entire planet.", from: 0.42, to: 0.85 },
   // Up at the city, the story's last stop, until the chapters take over.
   { text: "Mapped by locals.", from: 0.85, to: 1.01 },
 ]);
-const KEYSTROKE_MS = 60;
 
-/** A repeatable random in 0–1 from two integers. */
-function strike(letter: number, stroke: number) {
-  let h = Math.imul(letter + 1, 0x9e3779b1) ^ Math.imul(stroke + 7, 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
-  h ^= h >>> 13;
-  return ((h >>> 0) % 10_000) / 10_000;
+/** A line's letters, by word (so it breaks between words), each with its place in the line. */
+function words(text: string) {
+  const out: { ch: string; i: number }[][] = [[]];
+  [...text].forEach((ch, i) => (ch === " " ? out.push([]) : out[out.length - 1]!.push({ ch, i })));
+  return out;
 }
 
-/** Per line: whether it is up, and how many letters are down. */
-const typing = reactive(beats.value.map(() => ({ on: false, typed: 0 })));
-const timers: (ReturnType<typeof setInterval> | undefined)[] = [];
-
-function start(n: number) {
-  const line = typing[n]!;
-  const length = [...beats.value[n]!.text].length;
-  line.on = true;
-  clearInterval(timers[n]);
-  if (reduce) return void (line.typed = length);
-  line.typed = 0;
-  timers[n] = setInterval(() => {
-    line.typed++;
-    if (line.typed >= length) clearInterval(timers[n]);
-  }, KEYSTROKE_MS);
-}
-function stop(n: number) {
-  typing[n]!.on = false;
-  clearInterval(timers[n]);
-}
-
-// The scroll decides when; the typing keeps its own time.
-watch([progress, stageTarget], ([p, stage]) => {
-  beats.value.forEach((b, n) => {
-    const inside = p >= b.from && p < b.to && stage === 0;
-    if (inside && !typing[n]!.on) start(n);
-    else if (!inside && typing[n]!.on) stop(n);
-  });
-});
-
-const beatStates = computed(() =>
-  beats.value.map((b, n) => {
-    const { on, typed } = typing[n]!;
-    const letters = [...b.text];
-    // Words kept whole, so a line breaks between words and never inside one.
-    const words: { ch: string; i: number; from: number }[][] = [[]];
-    letters.forEach((ch, i) => {
-      if (ch === " ") return void words.push([]);
-      // Where this letter lands: anywhere from swollen ink to a hairline.
-      words[words.length - 1]!.push({ ch, i, from: Math.round(-80 + 170 * strike(i, n)) });
-    });
-    return { words, typed, on };
-  }),
+/** Per line: whether it is up. */
+const lineOn = computed(() =>
+  beats.value.map((b) => progress.value >= b.from && progress.value < b.to && stageTarget.value === 0),
 );
 
-/** A shade behind the words while a line is up. */
-const shade = computed(() => (typing.some((l) => l.on && l.typed > 0) ? 1 : 0));
+/** How far the map is washed out by the exposure glow (see `glow`). */
+const exposed = computed(() => glow.value.swell * glow.value.left);
+/** The lines are set for a light ground over the day map, and over the washed-out one. */
+const overDay = computed(() => mapOnScreen.value === "light" || exposed.value > 0.62);
+/** A shade behind the words while a line is up; none over a washed-out map, where it would show as a grey blot. */
+const shade = computed(() => {
+  if (!lineOn.value.some(Boolean)) return 0;
+  const t = Math.min(1, Math.max(0, (exposed.value - 0.15) / 0.4));
+  return 1 - t * t * (3 - 2 * t);
+});
 
 // ---- Scroll --------------------------------------------------------------------
 
@@ -809,6 +802,20 @@ function onWheel(e: WheelEvent) {
     wheelHeld = false;
     letGo();
   }, QUIET_MS);
+  // On down from the last stop is the page, not another stop: nothing to
+  // overshoot. A new, deliberate flick down while the glide into it is
+  // under way hands the wheel straight back to the page, rather than being
+  // swallowed for want of a stop further on. (The first flick's own tail is
+  // still held below, so one flick never carries past it.)
+  if (dir > 0 && fresh && spring && track.value) {
+    const { top, span } = geometry();
+    if (spring.target >= top + span - 1 && glideDone(spring) >= CHAIN_AFTER) {
+      stopSpring();
+      gesture = null;
+      wheelHeld = false;
+      return;
+    }
+  }
   if (!fresh && wheelHeld) {
     e.preventDefault();
     if (gesture && Math.sign(dy) === Math.sign(gesture.toY - gesture.fromY)) pull(dy);
@@ -924,7 +931,54 @@ onMounted(() => {
     window.addEventListener("keydown", onKey);
   }
 });
+/**
+ * Over the night hero, the globe and the night map, the nav wears the dark
+ * theme like the hero under it; it turns to the page's own once the map is
+ * day (or washed out on the way to it), or the page comes up under it.
+ */
+const navOverNight = useState("nav-over-night", () => true);
+
+/**
+ * The rail's sections (PageRail): the story's stops, where the scroll rests,
+ * then the page's sections below it, where their elements start.
+ */
+const STOP_NAMES = [
+  { id: "top", label: "Parchment" },
+  { id: "planet", label: "The entire planet" },
+  { id: "locals", label: "Mapped by locals" },
+  { id: "directions", label: "Directions" },
+  { id: "transit", label: "Transit" },
+  { id: "search", label: "Search" },
+];
+const PAGE_SECTIONS = [
+  { id: "features", label: "Features" },
+  { id: "open", label: "Open source" },
+  { id: "join", label: "Join the waitlist" },
+];
+const railSections = computed(() => [
+  ...STOP_NAMES.map((s, i) => ({ ...s, y: () => (track.value ? geometry().top + geometry().stops[i]! : 0) })),
+  ...PAGE_SECTIONS.map((s) => ({ ...s, y: () => (document.getElementById(s.id)?.getBoundingClientRect().top ?? 0) + window.scrollY })),
+]);
+/** To a section from the rail or a hash: a stop in the story is glided to like any step; the page below, scrolled to. */
+function railGo(y: number, instant: boolean) {
+  arm();
+  if (instant || reduce) {
+    stopSpring();
+    return void window.scrollTo({ top: y, behavior: "instant" });
+  }
+  if (track.value && y <= geometry().top + geometry().span + 1) {
+    velocity = 0;
+    settle(y);
+  } else {
+    stopSpring();
+    window.scrollTo({ top: y, behavior: "smooth" });
+  }
+}
+watchEffect(() => {
+  navOverNight.value = !still && !overDay.value && pageTop.value > 80;
+});
 onBeforeUnmount(() => {
+  navOverNight.value = false;
   window.removeEventListener("wheel", onWheel);
   window.removeEventListener("touchstart", onTouchStart);
   window.removeEventListener("touchmove", onTouchMove);
@@ -933,7 +987,6 @@ onBeforeUnmount(() => {
   window.removeEventListener("keydown", onKey);
   cancelAnimationFrame(springFrame);
   clearTimeout(quietTimer);
-  timers.forEach((t) => clearInterval(t));
   window.removeEventListener("scroll", onScroll);
   window.removeEventListener("resize", onResize);
   stageTimers.forEach(clearTimeout);
@@ -943,41 +996,40 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <!-- The mat round the hero's window: dark in either theme, gone as the
+       window opens to full-bleed. -->
+  <div v-if="!still" class="hero-mat pointer-events-none fixed inset-0 z-[9]" :style="{ opacity: 1 - open }" aria-hidden="true" />
   <StoryMap
     :scene="scene"
     :preload="storyPreload(city)"
     :clip="clip"
     :navy="navy"
+    :glow="glow"
     :time="time"
     :warm="warmScenes"
     clouds
     @shown="onMapShown"
     @theme="mapOnScreen = $event"
   />
-  <!-- The way down: two lines, typed over the map and under the page,
+  <!-- The way down: two lines, over the map and under the page,
        which slides up over all of it. -->
   <div v-if="!still" class="pointer-events-none fixed inset-0 z-[15] overflow-hidden" aria-hidden="true">
-    <div class="beat-shade absolute inset-0" :class="mapOnScreen === 'light' && 'over-day'" :style="{ opacity: shade }" />
+    <div class="beat-shade absolute inset-0" :class="overDay && 'over-day'" :style="{ opacity: shade }" />
     <p
-      v-for="(b, n) in beatStates"
+      v-for="(b, n) in beats"
       :key="n"
       class="beat display absolute inset-x-0 top-1/2 mx-auto max-w-[18ch] px-6 text-center text-night-ink"
-      :class="[b.on && 'beat-on', mapOnScreen === 'light' && 'over-day']"
+      :class="[lineOn[n] && 'beat-on', overDay && 'over-day']"
     >
-      <template v-for="(word, w) in b.words" :key="w">
-        <span class="whitespace-nowrap"><span
-            v-for="l in word"
-            :key="l.i"
-            class="letter"
-            :class="l.i < b.typed ? 'struck' : 'invisible'"
-            :style="{ '--from': l.from }"
-          >{{ l.ch }}</span></span>{{ " " }}
+      <template v-for="(word, w) in words(b.text)" :key="w">
+        <span class="whitespace-nowrap"><span v-for="l in word" :key="l.i" class="ch" :style="{ '--i': l.i }">{{ l.ch }}</span></span>{{ " " }}
       </template>
     </p>
   </div>
   <!-- For screen readers, the words the way down spells out. -->
   <h2 class="sr-only">The entire planet, mapped by locals.</h2>
 
+  <PageRail v-if="!still" :sections="railSections" :night="navOverNight" :go="railGo" />
   <div ref="track" class="relative z-20 h-[580vh]">
     <div class="sticky top-0 h-[100dvh] overflow-hidden">
       <div v-if="!still" class="h-full will-change-transform" :style="heroStyle">
@@ -991,6 +1043,9 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
+.hero-mat {
+  background: color-mix(in srgb, var(--space) 72%, #000);
+}
 /* `?still`: nothing on the page but the map. */
 html.still body * {
   visibility: hidden;
@@ -1003,42 +1058,36 @@ html.still .story-map * {
 
 <style scoped>
 .beat {
-  --settled: -12;
+  font-variation-settings: "EXPO" -12;
   font-size: clamp(2rem, 5vw, 4.25rem);
   line-height: 1.05;
   letter-spacing: -0.01em;
+  transform: translateY(-50%);
+}
+/* Each letter in turn: out of a blur, settling from a little large. */
+.ch {
+  display: inline-block;
   opacity: 0;
-  transform: translateY(-50%) scale(1.04);
+  filter: blur(10px);
+  transform: scale(1.35);
   transition:
-    opacity 0.5s ease,
-    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity 0.35s ease calc(var(--i) * 18ms),
+    filter 0.45s ease calc(var(--i) * 18ms),
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 18ms);
 }
-.beat-on {
+.beat-on .ch {
   opacity: 1;
-  transform: translateY(-50%) scale(1);
-}
-.letter {
-  font-variation-settings: "EXPO" var(--settled);
-}
-/* A letter lands at its own exposure and eases, once, to the line's weight. */
-.struck {
-  animation: ink 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-@keyframes ink {
-  from {
-    opacity: 0;
-    font-variation-settings: "EXPO" var(--from);
-  }
-  12% {
-    opacity: 1;
-  }
-  to {
-    font-variation-settings: "EXPO" var(--settled);
-  }
+  filter: blur(0);
+  transform: none;
+  transition:
+    opacity 0.45s ease calc(var(--i) * 22ms),
+    filter 0.6s ease calc(var(--i) * 22ms),
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) calc(var(--i) * 22ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .struck {
-    animation: none;
+  .ch {
+    filter: none;
+    transform: none;
   }
 }
 /* Enough dark behind the words to read them over a lit city, and no more:

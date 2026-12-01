@@ -1,21 +1,26 @@
 <script setup lang="ts">
 /**
- * A private collection as two people see it: you, on your phone, and our
+ * A private collection, Work spots, as two people see it: you, on your phone, and our
  * server. One copy at a time, switched with a quiet two-way control; between
  * them every letter scrambles through ciphertext and lands, the same names
- * on one side and sealed strings of the same length on the other. It starts
- * sealed, and opens itself once when it comes into view.
+ * on one side and sealed strings of the same length on the other. It starts on
+ * the phone's copy, and seals itself to the server's once as it scrolls into
+ * view.
  *
  * The ciphertext is illustrative (base64 of the right shape), not a real
  * payload. The claim is the app's own: a collection made Private has its
  * name and places encrypted on the device (web/src/lib/identity).
  */
 const trip = {
-  title: "A long weekend in New Orleans",
+  title: "Work spots",
   places: [
-    { name: "Café du Monde", note: "800 Decatur St", color: "#e0714f" },
-    { name: "The Spotted Cat", note: "623 Frenchmen St", color: "#c45c8a" },
-    { name: "Preservation Hall", note: "726 St Peter St", color: "#e3a33b" },
+    { name: "Lincoln Station", note: "Cafe", color: "#b5543a" },
+    { name: "Stavros Niarchos Foundation Library", note: "Library", color: "#c0703a" },
+    { name: "Dark Necessity", note: "679 Classon Ave", color: "#b5543a" },
+    { name: "Poets House", note: "Library", color: "#c0703a" },
+    { name: "Bien Cuit", note: "721 Franklin Ave", color: "#b5543a" },
+    { name: "Canyon Coffee", note: "Cafe", color: "#b5543a" },
+    { name: "Black Cat LES", note: "Cafe", color: "#b5543a" },
   ],
 };
 
@@ -44,8 +49,8 @@ const lines = [
 // ---- The morph -----------------------------------------------------------------
 
 /** Which copy is showing, and the text on screen this frame. */
-const view = ref<"phone" | "server">("server");
-const shown = ref(lines.map((l) => l.sealed));
+const view = ref<"phone" | "server">("phone");
+const shown = ref(lines.map((l) => l.plain));
 const morphing = ref(false);
 
 const SCRAMBLE_MS = 520; // each letter's turn of noise before it lands
@@ -96,7 +101,7 @@ onMounted(() => {
     ([e]) => {
       if (!e?.isIntersecting) return;
       observer?.disconnect();
-      setTimeout(() => !touched.value && morphTo("phone"), 600);
+      setTimeout(() => !touched.value && morphTo("server"), 500);
     },
     { threshold: 0.6 },
   );

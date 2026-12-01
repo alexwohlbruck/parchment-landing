@@ -15,16 +15,10 @@ const columns = [
     title: "Developers",
     links: [
       { label: "Docs", href: config.docsUrl as string },
-      { label: "Source on GitHub", href: config.githubUrl as string },
-      { label: "Barrelman API", href: config.barrelmanUrl as string },
-    ],
-  },
-  {
-    title: "Follow",
-    links: [
-      { label: "X", href: config.xUrl as string },
-      { label: "Threads", href: config.threadsUrl as string },
-      { label: "Instagram", href: config.instagramUrl as string },
+      { label: "Source", href: config.githubUrl as string },
+      { label: "Barrelman", href: config.barrelmanUrl as string },
+      { label: "Landmarks", href: "https://landmarks.barrelman.dev/" },
+      { label: "Portolan", href: "https://github.com/alexwohlbruck/portolan" },
     ],
   },
 ];
@@ -33,15 +27,17 @@ const columns = [
 <template>
   <footer class="border-t border-rule bg-parchment py-16">
     <div class="shell">
-      <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="grid gap-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr]">
         <div>
           <a href="#top" class="flex items-center gap-2 text-base-dark">
             <BrandMark class="size-6" />
             <span class="display text-[1.35rem]">Parchment</span>
           </a>
           <p class="mt-4 max-w-xs text-body leading-relaxed text-ink-soft">
-            A beautiful map of the whole world, built on open data.
+            Explore the world with beautiful, detailed maps crafted by the community.
           </p>
+          <!-- The same marks as under the hero's form; the first sits flush with the text. -->
+          <SocialLinks class="-ml-2 mt-4 sm:-ml-2.5" />
         </div>
         <div v-for="column in columns" :key="column.title">
           <h3 class="text-caption font-medium text-base-dark">{{ column.title }}</h3>

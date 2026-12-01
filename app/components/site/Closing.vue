@@ -7,7 +7,7 @@
 </script>
 
 <template>
-  <section class="chart-paper section">
+  <section id="join" class="chart-paper section">
     <div class="shell flex flex-col items-center text-center">
       <h2 class="title max-w-2xl text-base-dark">Get on the map</h2>
       <p class="lede mt-5 max-w-lg">

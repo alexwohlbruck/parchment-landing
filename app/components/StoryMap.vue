@@ -110,6 +110,8 @@ const props = withDefaults(
     clip?: string;
     /** How much of the page's navy to screen over the engine's black sky (0–1). */
     navy?: number;
+    /** The exposure glow over the map across a theme change: how far it has swelled, and how much of it is left. */
+    glow?: { swell: number; left: number };
     /** Pins the map's sky (sun, moon, stars, night lights) to an instant (ISO 8601). */
     time?: string;
     /** Cloud cover on the globe: the bundled cover, not the live one. */
@@ -120,7 +122,7 @@ const props = withDefaults(
      */
     warm?: Record<string, EmbedCommand>;
   }>(),
-  { inset: 0, radius: 0, navy: 0 },
+  { inset: 0, radius: 0, navy: 0, glow: () => ({ swell: 0, left: 0 }) },
 );
 
 const { public: config } = useRuntimeConfig();
@@ -302,20 +304,44 @@ const groundTheme = ref<"light" | "dark">("dark");
 watch(groundTheme, (theme) => emit("theme", theme));
 let themeTimers: ReturnType<typeof setTimeout>[] = [];
 /**
- * A theme change behind a fade: the map fades to the ground (paper for the
- * day map, night for the night one), the style is rebuilt out of sight, and
- * it fades back once that has had time to draw.
+ * The exposure pushed up across a theme change, as a camera's would be: the
+ * map itself brightens, its highlights blooming first and its colour
+ * bleaching, until it is white; it recolours there, and the exposure comes
+ * back down onto the new map. `glow` is driven by the scroll.
+ */
+const exposure = computed(() => props.glow.swell * props.glow.left);
+const exposureStyle = computed(() => {
+  const e = exposure.value;
+  if (e < 0.001) return undefined;
+  // Highlights go first (brightness), then everything (the white-out).
+  const bright = 1 + 4 * e * e;
+  const saturate = 1 - 0.6 * e;
+  const blur = 4 * e * e;
+  return { filter: `brightness(${bright.toFixed(3)}) saturate(${saturate.toFixed(3)}) blur(${blur.toFixed(2)}px)` };
+});
+/**
+ * The white: it opens from the middle of the frame, a soft-edged pool that
+ * widens until it covers everything, as the swell nears its peak. Past the
+ * switch it stays whole and only fades.
+ */
+const whiteOutStyle = computed(() => {
+  const { swell, left } = props.glow;
+  const t = Math.max(0, Math.min(1, (swell - 0.2) / 0.8));
+  // A long, eased falloff, so the pool has no edge to see.
+  const r = -100 + 200 * t * t * (3 - 2 * t);
+  const at = (k: number) => `${(r + k).toFixed(1)}%`;
+  const mask = `radial-gradient(ellipse farthest-corner at 50% 50%, #000 ${at(0)}, rgba(0,0,0,0.72) ${at(25)}, rgba(0,0,0,0.38) ${at(50)}, rgba(0,0,0,0.12) ${at(75)}, transparent ${at(100)})`;
+  return { opacity: Math.min(1, swell * 2) * left, maskImage: mask, WebkitMaskImage: mask };
+});
+
+/**
+ * A theme change. The map recolours in place, near instantly; the host
+ * covers the moment with an exposure glow tied to the scroll (`glow`).
  */
 function fadeTheme(theme: "light" | "dark") {
   themeTimers.forEach(clearTimeout);
-  fading.value = true;
-  themeTimers = [
-    setTimeout(() => {
-      groundTheme.value = theme;
-      post({ type: "theme", theme });
-    }, 500),
-    setTimeout(() => (fading.value = false), 1500),
-  ];
+  groundTheme.value = theme;
+  post({ type: "theme", theme });
 }
 
 function arrived() {
@@ -624,7 +650,7 @@ onBeforeUnmount(() => {
     :style="{ clipPath: clip ?? `inset(${inset}px round ${radius}px)` }"
     aria-hidden="true"
   >
-    <div class="reveal absolute inset-0" :class="{ 'reveal-on': shown, 'fading-out': fading }">
+    <div class="reveal absolute inset-0" :class="{ 'reveal-on': shown, 'fading-out': fading }" :style="exposureStyle">
       <iframe
         v-if="src"
         ref="frame"
@@ -636,6 +662,8 @@ onBeforeUnmount(() => {
       />
       <div ref="fallbackEl" class="absolute inset-0" :class="driver === 'fallback' ? 'visible' : 'invisible'" />
     </div>
+    <!-- The overexposure's white, opening from the middle. -->
+    <div v-if="exposure > 0.001" class="white-out absolute inset-0" :style="whiteOutStyle" />
     <!-- The page's navy, screened over the engine's black space: blacks lift to
          --space, bright things (the planet, city lights, the sun) barely move. -->
     <div class="navy absolute inset-0" :style="{ opacity: navy }" />
@@ -659,6 +687,9 @@ onBeforeUnmount(() => {
 }
 .reveal.fading-out {
   opacity: 0;
+}
+.white-out {
+  background: #fffefb;
 }
 .navy {
   background: var(--space);
