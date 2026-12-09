@@ -1,9 +1,13 @@
+import { getClientIp, lookupIp2Location } from "../utils/ip2location";
+
 const memorySubmissions: Array<{
   name: string;
   email: string;
   variant: "A" | "B";
   ts: string;
   ip?: string;
+  country?: string;
+  countryCode?: string;
 }> = [];
 
 // Simple in-memory rate limiter per IP
@@ -45,6 +49,8 @@ function recordInMemory(entry: {
   email: string;
   variant: "A" | "B";
   ip?: string;
+  country?: string;
+  countryCode?: string;
 }) {
   const already = memorySubmissions.some((s) => s.email === entry.email);
   if (!already) {
@@ -80,7 +86,7 @@ export default defineEventHandler(async (event) => {
     });
   }
 
-  const ip = getRequestIP(event);
+  const ip = getClientIp(event);
   // Rate limit by IP
   const ipKey = ip || "unknown";
   const now = Date.now();
@@ -97,24 +103,46 @@ export default defineEventHandler(async (event) => {
   recent.push(now);
   ipToTimestamps.set(ipKey, recent);
 
-  const scriptUrl = useRuntimeConfig().waitlistScriptUrl as string | undefined;
+  const config = useRuntimeConfig(event);
+  const scriptUrl = config.waitlistScriptUrl as string | undefined;
+  const ip2locationApiKey = config.ip2locationApiKey as string | undefined;
+
+  const location = await lookupIp2Location(ip, { apiKey: ip2locationApiKey });
+  const country = location?.country || undefined;
+  const countryCode = location?.countryCode || undefined;
 
   // No endpoint configured (e.g. local dev) — use the in-memory backstop.
   if (!scriptUrl) {
-    return recordInMemory({ name, email, variant, ip: ip || undefined });
+    return recordInMemory({
+      name,
+      email,
+      variant,
+      ip,
+      country,
+      countryCode,
+    });
   }
 
-  // Forward to the Google Apps Script web app. It expects a JSON body with
-  // `name`, `email`, and `ts` (the timestamp it writes to the sheet), and
-  // responds with { ok: boolean, duplicate?: boolean }. If the call fails for
-  // any reason, log it and fall back to memory rather than losing the signup.
+  // Forward to the Google Apps Script web app (see scripts/waitlist-apps-script.gs).
+  // Sends JSON with `name`, `email`, `variant`, `ts`, `ip`, `country`, and
+  // `countryCode`, and expects `{ ok: boolean, duplicate?: boolean }`. If the
+  // call fails for any reason, log it and fall back to memory rather than
+  // losing the signup.
   try {
     const upstream = await $fetch<{ ok?: boolean; duplicate?: boolean }>(
       scriptUrl,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: { name, email, variant, ts: new Date().toISOString() },
+        body: {
+          name,
+          email,
+          variant,
+          ts: new Date().toISOString(),
+          ip: ip || "",
+          country: country || "",
+          countryCode: countryCode || "",
+        },
       }
     );
     if (!upstream?.ok) {
@@ -126,6 +154,13 @@ export default defineEventHandler(async (event) => {
       "[waitlist] Apps Script submission failed; falling back to in-memory store:",
       err
     );
-    return recordInMemory({ name, email, variant, ip: ip || undefined });
+    return recordInMemory({
+      name,
+      email,
+      variant,
+      ip,
+      country,
+      countryCode,
+    });
   }
 });

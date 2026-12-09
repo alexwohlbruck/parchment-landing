@@ -48,6 +48,10 @@ export default defineNuxtConfig({
     waitlistScriptUrl:
       process.env.WAITLIST_SCRIPT_URL ||
       "https://script.google.com/macros/s/AKfycbwBKEtllpubTQYU-cy_52rpie11r3M1xmAlGxn3xYjopsBhuGVjzLG6NTRrxoR-xYvHNA/exec",
+    // Optional IP2Location.io API key used to resolve the visitor's country on
+    // waitlist signups. Set IP2LOCATION_API_KEY or NUXT_IP2LOCATION_API_KEY;
+    // when unset, IP2Location.io's keyless tier (1,000 queries/day) is used.
+    ip2locationApiKey: process.env.IP2LOCATION_API_KEY || "",
     public: {
       abCookieName: "ab_variant",
       // Where the nav points, on barrelman-landing's pattern, so a staging
