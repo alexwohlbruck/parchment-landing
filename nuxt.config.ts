@@ -47,7 +47,7 @@ export default defineNuxtConfig({
     // Override per-environment with WAITLIST_SCRIPT_URL if the deployment changes.
     waitlistScriptUrl:
       process.env.WAITLIST_SCRIPT_URL ||
-      "https://script.google.com/macros/s/AKfycbwBKEtllpubTQYU-cy_52rpie11r3M1xmAlGxn3xYjopsBhuGVjzLG6NTRrxoR-xYvHNA/exec",
+      "https://script.google.com/macros/s/AKfycbwBGeQ7nInvLh7rQzMWscvPMnFGHFKWqoM_a8YgLQlqgS8rtzdvHVIZT4gstJ2be27K8Q/exec",
     // Optional IP2Location.io API key used to resolve the visitor's country on
     // waitlist signups. Set IP2LOCATION_API_KEY or NUXT_IP2LOCATION_API_KEY;
     // when unset, IP2Location.io's keyless tier (1,000 queries/day) is used.
