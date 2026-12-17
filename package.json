@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "nuxt typecheck",
-    "build:map-style": "node scripts/build-map-style.mjs"
+    "build:map-style": "node scripts/build-map-style.mjs",
+    "check:globe": "node scripts/check-globe.mjs"
   },
   "dependencies": {
     "@parchment/design": "github:alexwohlbruck/parchment-design",
@@ -41,6 +42,7 @@
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/test-utils": "^2.4.11",
     "happy-dom": "^20.11.1",
+    "playwright": "1.65.1",
     "pngjs": "^7.0.0",
     "vitest": "^4.1.10"
   }

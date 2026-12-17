@@ -660,7 +660,10 @@ onBeforeUnmount(() => {
         class="absolute inset-0 h-full w-full border-0"
         :class="driver === 'fallback' ? 'invisible' : 'visible'"
       />
-      <div ref="fallbackEl" class="absolute inset-0" :class="driver === 'fallback' ? 'visible' : 'invisible'" />
+      <!-- Sized by h-full/w-full, not inset-0: MapLibre's own CSS makes its
+           container `position: relative`, which drops inset-0, and a 0px-tall
+           container draws the fallback globe into nothing. -->
+      <div ref="fallbackEl" class="absolute inset-0 h-full w-full" :class="driver === 'fallback' ? 'visible' : 'invisible'" />
     </div>
     <!-- The overexposure's white, opening from the middle. -->
     <div v-if="exposure > 0.001" class="white-out absolute inset-0" :style="whiteOutStyle" />

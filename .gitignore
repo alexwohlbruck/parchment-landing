@@ -26,3 +26,4 @@ logs
 .globe-data
 # Local Netlify folder
 .netlify
+globe-check/

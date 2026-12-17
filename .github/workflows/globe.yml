@@ -1,0 +1,79 @@
+# The hero globe must be on screen. See scripts/check-globe.mjs.
+#
+# - prod: every 30 minutes, and after each push to main, loads parchment.app
+#   and checks both the live embed (map.parchment.app) and the landing's own
+#   fallback. The embed ships from the map repo, so a broken map deploy shows
+#   up here even though nothing in this repo changed. A failing scheduled run
+#   emails whoever last edited this workflow (GitHub's default).
+# - pr: builds the landing and checks the fallback against the build, so a
+#   change here cannot break the safety net. (The embed only frames on
+#   parchment.app, so a local build always takes the fallback.)
+name: Globe
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: globe-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  prod:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: npx playwright install chromium --with-deps
+      # After a push, give Netlify time to publish before judging prod.
+      - if: github.event_name == 'push'
+        run: sleep 240
+      - name: Check parchment.app
+        # One retry: a single slow tile load is not an outage.
+        run: node scripts/check-globe.mjs || (sleep 60 && node scripts/check-globe.mjs)
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: globe-check
+          path: globe-check/
+
+  pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.14
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: npx playwright install chromium --with-deps
+      - name: Build
+        run: npx nuxt build
+        env:
+          NITRO_PRESET: node-server
+      - name: Check the fallback globe on the build
+        run: |
+          PORT=4792 node .output/server/index.mjs &
+          for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:4792/ && break; sleep 2; done
+          node scripts/check-globe.mjs http://localhost:4792/ --only fallback
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: globe-check
+          path: globe-check/
