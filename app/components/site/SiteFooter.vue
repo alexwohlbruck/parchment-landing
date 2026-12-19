@@ -49,7 +49,11 @@ const columns = [
         </div>
       </div>
       <div class="mt-14 flex flex-col gap-2 border-t border-rule pt-6 text-caption text-ink-soft sm:flex-row sm:justify-between">
-        <p>&copy; {{ year }} Parchment</p>
+        <p class="flex gap-4">
+          <span>&copy; {{ year }} Parchment</span>
+          <a href="/privacy" class="transition-colors hover:text-base-dark">Privacy</a>
+          <a href="/terms" class="transition-colors hover:text-base-dark">Terms</a>
+        </p>
         <p>
           Map data &copy;
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="link">OpenStreetMap contributors</a>
