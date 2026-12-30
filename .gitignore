@@ -27,3 +27,6 @@ logs
 # Local Netlify folder
 .netlify
 globe-check/
+
+# Public Ressel distribution verified and staged at build time.
+/public/engines/ressel/
