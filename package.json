@@ -4,16 +4,15 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "build": "nuxt build",
-    "dev": "nuxt dev --host",
-    "generate": "nuxt generate",
+    "build": "node scripts/prepare-ressel.mjs && nuxt build",
+    "dev": "node scripts/prepare-ressel.mjs && nuxt dev --host",
+    "generate": "node scripts/prepare-ressel.mjs && nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "start": "nuxt dev",
+    "start": "node scripts/prepare-ressel.mjs && nuxt dev",
     "lint": "eslint .",
     "test": "vitest run",
     "typecheck": "nuxt typecheck",
-    "build:map-style": "node scripts/build-map-style.mjs",
     "check:globe": "node scripts/check-globe.mjs"
   },
   "dependencies": {
@@ -25,7 +24,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-vue-next": "^0.539.0",
-    "maplibre-gl": "6.1.0",
     "nuxt": "^4.0.1",
     "reka-ui": "^2.4.1",
     "shadcn-nuxt": "2.2.0",
@@ -44,6 +42,7 @@
     "happy-dom": "^20.11.1",
     "playwright": "1.65.1",
     "pngjs": "^7.0.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "@types/geojson": "^7946.0.16"
   }
 }
