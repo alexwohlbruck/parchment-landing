@@ -145,11 +145,18 @@ function takeWheel(dy: number) {
  * height for good.
  */
 const listening = ref(false);
+const delayed = ref(false);
+let timeout: ReturnType<typeof setTimeout>;
+
 onMounted(() => {
   window.addEventListener("message", onMessage);
   listening.value = true;
+  timeout = setTimeout(() => { delayed.value = true; }, src.value ? 6000 : 0);
 });
-onBeforeUnmount(() => window.removeEventListener("message", onMessage));
+onBeforeUnmount(() => {
+  clearTimeout(timeout);
+  window.removeEventListener("message", onMessage);
+});
 </script>
 
 <template>
@@ -160,6 +167,11 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
     :style="{ ...(maxHeight ? { maxHeight } : {}), ...(bleed ? { '--bleed': `${bleed}px` } : {}) }"
     @scroll="onBoxScroll"
   >
+  <LazyChapterFallback
+    v-if="delayed && !ready && liveData && chapter"
+    :chapter="chapter" :data="liveData"
+    @plan="emit('plan', $event)" @places="emit('places', $event)"
+  />
   <iframe
     v-if="src && listening"
     ref="frame"
@@ -171,7 +183,7 @@ onBeforeUnmount(() => window.removeEventListener("message", onMessage));
     :style="{
       height: `${height || 0}px`,
       width: bleed ? `calc(100% + ${2 * bleed}px)` : '100%',
-      margin: bleed ? `-${bleed}px` : undefined,
+      margin: bleed && ready ? `-${bleed}px` : undefined,
       colorScheme: theme,
       // The first size lands at once; later changes (a list loading, a
       // dropdown opening) ease, so whatever sits round the frame does not jump.

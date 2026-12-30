@@ -922,6 +922,7 @@ function onKey(e: KeyboardEvent) {
 
 onMounted(() => {
   reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) intro.value = 1;
   measure();
   measureOpen();
   // The city's plans, the moment the page is up.
@@ -1093,7 +1094,7 @@ html.still .story-map * {
 /* Enough dark behind the words to read them over a lit city, and no more:
    a soft pool in the middle, nothing at the edges. */
 .beat-shade {
-  background: radial-gradient(55% 40% at 50% 50%, rgba(4, 9, 18, 0.5), transparent 75%);
+  background: radial-gradient(70% 40% at 50% 50%, rgba(4, 9, 18, 0.62), transparent 80%);
   transition: opacity 0.6s ease;
 }
 /* Over the day basemap (a light page, past the globe): the line in the
