@@ -98,13 +98,12 @@ const whiteOutStyle = computed(() => {
   return { opacity: Math.min(1, swell * 2) * left, maskImage: mask, WebkitMaskImage: mask };
 });
 
-
 let map: ResselMap | undefined;
 let chapters: ReturnType<typeof createChapters> | undefined;
 let transit: ReturnType<ResselMap["transit"]> | undefined;
 let transitOn = false;
 let chapter = false;
-let returning = false;
+let returning: Promise<boolean> | undefined;
 // The globe uses the full canvas projection. Shift its viewport to place the
 // horizon below the copy without changing the location under the sun.
 const horizonOffset = computed(() => Math.round((props.scene.camera.padding?.top ?? 0) / 2));
@@ -161,7 +160,7 @@ function update(scene: StoryScene, initial = false) {
   chapter = !!(scene.trips || scene.places || scene.mode === "hold");
   if (chapter || wasChapter) chapters?.update(scene, instant);
   if (chapter) {
-    returning = false;
+    returning = undefined;
     return;
   }
   // Scroll writes only the newest pose, directly to the next engine frame.
@@ -172,10 +171,11 @@ function update(scene: StoryScene, initial = false) {
     map.camera.jump(cameraOf(scene.camera));
     return;
   }
-  returning = true;
-  void map.camera.ease(cameraOf(scene.camera), { seconds: 1.3 }).then((arrived) => {
-    if (!arrived || !returning || !map) return;
-    returning = false;
+  const glide = map.camera.ease(cameraOf(scene.camera), { seconds: 1.3 });
+  returning = glide;
+  void glide.then(() => {
+    if (returning !== glide || !map) return;
+    returning = undefined;
     update(props.scene);
   });
 }
@@ -246,7 +246,12 @@ async function openMap() {
   engine.on("error", event => {
     if (event.source === "graphics") dispose();
   });
-  await engine.time.set(new Date(props.time));
+  try {
+    await engine.time.set(new Date(props.time));
+  } catch (error) {
+    engine.destroy();
+    throw error;
+  }
   if (lifetime.signal.aborted) return engine.destroy();
   map = engine;
   const [lon, lat] = subsolarPoint(new Date(props.time));
@@ -287,17 +292,19 @@ onBeforeUnmount(dispose);
     <div class="navy absolute inset-0" :style="{ opacity: navy }" />
   </div>
   <div class="pointer-events-none fixed inset-0 z-[21]" :style="{ clipPath: clip }">
-  <details class="pointer-events-auto absolute bottom-2 right-2 max-w-[80vw] rounded bg-black/60 p-1 text-right text-[10px] text-white">
-    <summary class="cursor-pointer">© OpenStreetMap · Map credits</summary>
-    <div v-for="credit in credits" :key="credit.name">
-      <a v-if="credit.url" :href="credit.url" target="_blank" rel="noopener" class="underline">{{ credit.name }}</a>
-      <span v-else>{{ credit.name }}</span>
-    </div>
-    <a href="https://earthobservatory.nasa.gov/" target="_blank" rel="noopener" class="underline">Clouds · NASA Earth Observatory</a>
-  </details>
+    <details
+      class="pointer-events-auto absolute right-2 max-w-[80vw] rounded bg-black/60 p-1 text-right text-[10px] text-white"
+      :class="scene.trips || scene.places ? 'bottom-0 lg:bottom-2' : 'bottom-2'"
+    >
+      <summary class="cursor-pointer">© OpenStreetMap · Map credits</summary>
+      <div v-for="credit in credits" :key="credit.name">
+        <a v-if="credit.url" :href="credit.url" target="_blank" rel="noopener" class="underline">{{ credit.name }}</a>
+        <span v-else>{{ credit.name }}</span>
+      </div>
+      <a href="https://earthobservatory.nasa.gov/" target="_blank" rel="noopener" class="underline">Clouds · NASA Earth Observatory</a>
+    </details>
   </div>
 </template>
-
 
 <style scoped>
 .reveal {

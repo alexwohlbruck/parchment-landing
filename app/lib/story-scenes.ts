@@ -16,8 +16,7 @@
  * The keyframes are joined by a smooth curve (monotone cubic, through every
  * key, with no stop at any of them), so the flight reads as one move rather
  * than a list of stops. Each view drifts slowly while the reader is on it.
- * The basemap is the page's theme throughout, so the map never switches
- * theme mid-page (only when the reader switches the page's).
+ * In orbit the sky follows the sun. The city follows the page theme.
  */
 import type { StoryScene } from "~/components/StoryMap.vue";
 import type { EmbedCamera } from "~/lib/embed-protocol";
@@ -153,8 +152,7 @@ interface Key {
  * Sunrise, from low over the night side. Facing the Sun along a great circle,
  * the horizon is about HORIZON_DIST degrees ahead of the camera's ground point
  * at this pitch and zoom, and the Sun sits 90° past the horizon; so the camera
- * stands that far back from the subsolar point, facing it. Measured: 20° puts
- * a sliver of the disc above the limb.
+ * stands that far back from the subsolar point, facing it.
  *
  * `spin` (degrees) turns the planet under the sunrise: the camera circles the
  * axis through the Sun, always the same distance from it and always facing
@@ -171,17 +169,22 @@ const LENS = 37;
  * zoom level doubles the globe's radius in pixels. Ressel's globe scale is
  * independent of latitude, so a spin should never change its apparent size.
  */
-function horizonDist(zoom: number, height: number) {
+function horizon(zoom: number, height: number) {
   const d = Math.PI * height / (Math.tan(LENS * rad / 2) * 512 * 2 ** zoom);
   // The engine eases into pitch from a straight-down orbit at zoom two.
   const u = Math.max(0, Math.min(1, (zoom - 2) / 2));
   const p = SUNRISE_PITCH * u * u * (3 - 2 * u) * rad;
   const back = d * Math.sin(p);
   const up = 1 + d * Math.cos(p);
-  // Hold the centre of the solar disc just above the atmosphere.
-  return (Math.acos(1 / Math.hypot(back, up)) - Math.atan2(back, up)) * deg - 0.6;
+  const tangent = Math.acos(1 / Math.hypot(back, up)) - Math.atan2(back, up);
+  return {
+    // Hold the centre of the solar disc just above the atmosphere.
+    distance: tangent * deg - 0.6,
+    // Height of the tangent in the unshifted viewport, as a fraction.
+    y: 0.5 - Math.tan(Math.PI / 2 - p - tangent) / (2 * Math.tan(LENS * rad / 2)),
+  };
 }
-export const HORIZON_DIST = horizonDist(SUNRISE_ZOOM, CALIBRATED_HEIGHT);
+export const HORIZON_DIST = horizon(SUNRISE_ZOOM, CALIBRATED_HEIGHT).distance;
 
 /**
  * Which way round from the Sun the sunrise stands, as a bearing from the
@@ -219,9 +222,13 @@ function azimuthFor(sun: LngLat, home: LngLat) {
  * Sun on the limb: the planet is smaller and lower, and grows up into place.
  */
 export function sunriseKey(spin: number, sun: LngLat, height = CALIBRATED_HEIGHT, azimuth = 270, out = 0): Key {
-  const zoom = SUNRISE_ZOOM + Math.log2(height / CALIBRATED_HEIGHT) - out;
-  const center = destination(sun, azimuth + spin, 90 + horizonDist(zoom, height));
-  return { at: 0, center, zoom, pitch: SUNRISE_PITCH, bearing: initialBearing(center, sun), pad: 0.63 + out * 0.23 };
+  // Below this zoom Ressel levels off so far that the limb can leave a
+  // short landscape viewport entirely.
+  const zoom = Math.max(3.3, SUNRISE_ZOOM + Math.log2(height / CALIBRATED_HEIGHT) - out);
+  const limb = horizon(zoom, height);
+  const pad = 2 * (0.734 + out * 0.1 - limb.y);
+  const center = destination(sun, azimuth + spin, 90 + limb.distance);
+  return { at: 0, center, zoom, pitch: SUNRISE_PITCH, bearing: initialBearing(center, sun), pad };
 }
 
 /** Where the shot ends: a city, and the camera it is seen from. */
@@ -371,14 +378,12 @@ export function scrubScene(
 }
 
 /** Tiles to fetch while the reader is still on the hero: the way down home, and the chapters after. */
-export function storyPreload(city: StoryCity): (EmbedCamera & { layers?: string[] })[] {
-  // Transit comes on during the descent (TRANSIT_FROM): fetch its tiles too.
-  const transit = ["default:group:transit"];
+export function storyPreload(city: StoryCity): EmbedCamera[] {
   // The city overview the story ends on, then the scale the chapters' trips
   // are drawn at round its middle (their exact framing waits on the plan).
   return [
     { center: city.center, zoom: 8 },
-    { center: city.center, zoom: city.zoom - 4.5, layers: transit },
+    { center: city.center, zoom: city.zoom - 4.5 },
     { center: city.center, zoom: 12.5, pitch: 32 },
   ];
 }
