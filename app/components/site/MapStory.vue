@@ -34,7 +34,7 @@
 import type { LatestRelease } from "~~/server/api/release.get";
 import { scrubScene, storyPreload, subsolarPoint, sunriseAzimuth, STORY_TIME } from "~/lib/story-scenes";
 import type { StoryScene } from "~/components/StoryMap.vue";
-import type { EmbedCommand, EmbedRect } from "~/lib/embed-protocol";
+import type { EmbedRect } from "~/lib/embed-protocol";
 import { CHAPTER_IDS, type ChapterId } from "~/composables/useMapChapters";
 import type { StageId, StageState } from "./ChapterStage.vue";
 import type { LivePlans } from "~/composables/useStoryCity";
@@ -48,8 +48,7 @@ defineProps<{ release: LatestRelease | null }>();
  */
 const { city, plans, delivered, NEW_YORK } = useStoryCity();
 /**
- * The map's basemap follows the page's theme. The frame opens in it (StoryMap
- * reads the page's class before the frame loads), and switches with the page.
+ * The city follows the page theme. The sunrise and orbit stay dark.
  */
 const { isDark } = useSiteTheme();
 const mapTheme = computed(() => (isDark.value ? "dark" : "light") as "light" | "dark");
@@ -373,16 +372,14 @@ function measureOpen() {
 /** `?no-warm` (development only): without, to measure what warming buys. */
 const noWarm = import.meta.dev && route.query["no-warm"] !== undefined;
 const warmScenes = computed(() => {
-  const out: Record<string, EmbedCommand> = {};
-  if (noWarm) return out;
-  for (const id of CHAPTER_IDS) {
-    const free = openArea.value[id] ?? null;
-    const plan = chapters[id].plan.value;
-    const found = chapters[id].places.value;
-    if (plan) out[id] = { type: "preload-scene", plan: plan.plan, show: plan.show, frame: plan.frame, free, pitch: CHAPTER_PITCH };
-    else if (found) out[id] = { type: "preload-scene", places: found.places, center: found.center, free, pitch: CHAPTER_PITCH };
+  const shots = storyPreload(city.value);
+  if (!noWarm) {
+    for (const id of CHAPTER_IDS) {
+      const center = chapters[id].plan.value?.center ?? chapters[id].places.value?.center;
+      if (center) shots.push({ center, zoom: 14 });
+    }
   }
-  return out;
+  return shots;
 });
 
 /** The story's camera where it ends, for a chapter scene to carry (it is not sent). */
@@ -986,7 +983,7 @@ function railGo(y: number, instant: boolean) {
   }
 }
 watchEffect(() => {
-  navOverNight.value = !still && !overDay.value && pageTop.value > 80;
+  navOverNight.value = !overDay.value && pageTop.value > 80;
 });
 onBeforeUnmount(() => {
   navOverNight.value = false;
@@ -1009,13 +1006,11 @@ onBeforeUnmount(() => {
 <template>
   <StoryMap
     :scene="scene"
-    :preload="storyPreload(city)"
+    :preload="warmScenes"
     :clip="clip"
     :navy="navy"
     :glow="glow"
     :time="time"
-    :warm="warmScenes"
-    clouds
     @shown="onMapShown"
     @theme="mapOnScreen = $event"
   />

@@ -39,9 +39,5 @@ export const TILES_URL = "https://api.parchment.app/proxy/barrelman";
 // The changelog, for the footer and the release pill's neighbours.
 export const CHANGELOG_URL = `${GITHUB_URL}/blob/main/CHANGELOG.md`;
 
-// The app's embeddable map (parchment repo, web/src/embed): the real engine,
-// framed by the story section. Until the app serves it, <StoryMap> notices
-// that it never reports ready and falls back to stock MapLibre. Point
-// PARCHMENT_EMBED_URL at a local app (http://localhost:5199/embed.html) to
-// develop against it, or set it empty to force the fallback.
+// The chapter panels use the app's component view. The map itself runs here.
 export const EMBED_URL = `${APP_URL}/embed.html`;

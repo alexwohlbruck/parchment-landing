@@ -161,25 +161,27 @@ interface Key {
  * it, so the Sun holds its place on the limb while the land slides past.
  * `sun` is the subsolar point at the map's time (`subsolarPoint`).
  */
-export const HORIZON_DIST = 17.6;
-const SUNRISE_ZOOM = 3.45;
+const SUNRISE_ZOOM = 4.2;
 const SUNRISE_PITCH = 70;
+const CALIBRATED_HEIGHT = 800;
+const LENS = 37;
 
 /**
- * The camera's height above the planet decides where the limb falls against
- * the Sun, and at a given zoom MapLibre puts it higher on a taller screen
- * (the frame spans the same pixels of the planet) and, on the globe, lower
- * nearer the poles (the planet is drawn larger by 1/cos(latitude), to match
- * the Mercator scale there). HORIZON_DIST was measured on an 800px-tall
- * screen at the sunrise over the Gulf of Guinea (`STORY_TIME`), so the zoom
- * is moved to put the camera at that same height, in radii, everywhere.
+ * Distance in globe radii from the surface target to the eye. Moving one
+ * zoom level doubles the globe's radius in pixels. Ressel's globe scale is
+ * independent of latitude, so a spin should never change its apparent size.
  */
-const CALIBRATED_HEIGHT = 800;
-let calibratedCos = 0;
-function sunriseZoom(center: LngLat, height: number) {
-  if (!calibratedCos) calibratedCos = Math.cos(destination(subsolarPoint(new Date(STORY_TIME)), 270, 90 + HORIZON_DIST)[1] * rad);
-  return SUNRISE_ZOOM + Math.log2(height / CALIBRATED_HEIGHT) + Math.log2(Math.cos(center[1] * rad) / calibratedCos);
+function horizonDist(zoom: number, height: number) {
+  const d = Math.PI * height / (Math.tan(LENS * rad / 2) * 512 * 2 ** zoom);
+  // The engine eases into pitch from a straight-down orbit at zoom two.
+  const u = Math.max(0, Math.min(1, (zoom - 2) / 2));
+  const p = SUNRISE_PITCH * u * u * (3 - 2 * u) * rad;
+  const back = d * Math.sin(p);
+  const up = 1 + d * Math.cos(p);
+  // Hold the centre of the solar disc just above the atmosphere.
+  return (Math.acos(1 / Math.hypot(back, up)) - Math.atan2(back, up)) * deg - 0.6;
 }
+export const HORIZON_DIST = horizonDist(SUNRISE_ZOOM, CALIBRATED_HEIGHT);
 
 /**
  * Which way round from the Sun the sunrise stands, as a bearing from the
@@ -213,25 +215,13 @@ function azimuthFor(sun: LngLat, home: LngLat) {
 }
 
 /**
- * How far ahead the limb is with the camera `out` zoom levels further back
- * than the sunrise's: a camera at height h (in radii) sees the horizon
- * acos(1 / (1 + h)) of the way round, and backing off a zoom level doubles h.
- * HORIZON_DIST is that angle at `out` = 0, which fixes h there.
- */
-const HORIZON_HEIGHT = 1 / Math.cos(HORIZON_DIST * rad) - 1;
-/** Pitched this far over, height grows by less than the zoom's doubling; measured. */
-const HORIZON_GAIN = 0.15;
-function horizonDist(out: number) {
-  return out <= 0 ? HORIZON_DIST : Math.acos(1 / (1 + HORIZON_HEIGHT * 2 ** (HORIZON_GAIN * out))) * deg;
-}
-
-/**
  * `out` (zoom levels) backs the camera off for the entrance, keeping the
  * Sun on the limb: the planet is smaller and lower, and grows up into place.
  */
 export function sunriseKey(spin: number, sun: LngLat, height = CALIBRATED_HEIGHT, azimuth = 270, out = 0): Key {
-  const center = destination(sun, azimuth + spin, 90 + horizonDist(out));
-  return { at: 0, center, zoom: sunriseZoom(center, height) - out, pitch: SUNRISE_PITCH, bearing: initialBearing(center, sun), pad: 0.6 };
+  const zoom = SUNRISE_ZOOM + Math.log2(height / CALIBRATED_HEIGHT) - out;
+  const center = destination(sun, azimuth + spin, 90 + horizonDist(zoom, height));
+  return { at: 0, center, zoom, pitch: SUNRISE_PITCH, bearing: initialBearing(center, sun), pad: 0.63 + out * 0.23 };
 }
 
 /** Where the shot ends: a city, and the camera it is seen from. */
@@ -273,7 +263,7 @@ function keys(city: StoryCity, spin: number, sun: LngLat, height: number, out: n
  * into a loop. `t` is in seconds.
  */
 function drift(cam: Key, t: number, w: number): Key {
-  if (w <= 0) return cam;
+  if (w <= 0 || t === 0) return cam;
   const wave = (period: number, phase = 0) => Math.sin((2 * Math.PI * t) / period + phase) * w;
   const pan = (0.05 * 360) / 2 ** cam.zoom; // about a twentieth of a tile, in degrees
   return {
@@ -341,9 +331,7 @@ export function scrubCamera(p: number, height: number, city: StoryCity, sun: Lng
     t,
     Math.min(1, Math.max(0, (at - 0.05) / 0.2)) ** 2,
   );
-  // Rounded well below a pixel: the server and the browser can disagree in
-  // the last digit of a sine, and the opening camera is in the frame's
-  // address on both, which then would not hydrate.
+  // Round well below a pixel to keep server and browser poses identical.
   const round = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
   return {
     center: [round(cam.center[0], 7), round(cam.center[1], 7)],

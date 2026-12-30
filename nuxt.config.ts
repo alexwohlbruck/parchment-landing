@@ -68,6 +68,7 @@ export default defineNuxtConfig({
       githubUrl: GITHUB_URL,
       releasesUrl: RELEASES_URL,
       barrelmanUrl: process.env.BARRELMAN_URL || BARRELMAN_URL,
+      transitUrl: process.env.PARCHMENT_TRANSIT_URL || "https://api.parchment.app/proxy/portolan",
       tilesUrl: process.env.PARCHMENT_TILES_URL || TILES_URL,
       // `??`, not `||`: an empty PARCHMENT_EMBED_URL means "no embed".
       embedUrl: process.env.PARCHMENT_EMBED_URL ?? EMBED_URL,
