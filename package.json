@@ -42,7 +42,6 @@
     "happy-dom": "^20.11.1",
     "playwright": "1.65.1",
     "pngjs": "^7.0.0",
-    "vitest": "^4.1.10",
-    "@types/geojson": "^7946.0.16"
+    "vitest": "^4.1.10"
   }
 }
