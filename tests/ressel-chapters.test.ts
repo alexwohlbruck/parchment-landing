@@ -3,7 +3,7 @@ import { createChapters } from "~/lib/ressel-chapters";
 import type { ResselMap } from "~/lib/ressel";
 import type { StoryScene } from "~/components/StoryMap.vue";
 
-const base: StoryScene = { id: "chapter", camera: { center: [0, 0], zoom: 10 }, theme: "dark" };
+const base: StoryScene = { id: "chapter", mode: "jump", camera: { center: [0, 0], zoom: 10 }, theme: "dark" };
 const free = { x: 12, y: 130, width: 360, height: 160 };
 const geometry = Array.from({ length: 8 }, (_, i) => ({ lng: -74 + i * 0.001, lat: 40 }));
 function setup() {
@@ -41,6 +41,26 @@ describe("Ressel chapter scenes", () => {
     chapters.update(base, true);
     expect(stroke.remove).toHaveBeenCalledTimes(2);
     expect(marker.remove).toHaveBeenCalledTimes(2);
+  });
+
+  it("reveals a route by trimming its line, then cancels drawing on exit", () => {
+    const { chapters, overlay, stroke } = setup();
+    const plan = { trips: [{ id: "a", segments: [{ mode: "driving", geometry }] }] };
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockReturnValue(123);
+    const cancel = vi.spyOn(window, "cancelAnimationFrame");
+    try {
+      chapters.update({ ...base, trips: { plan, free, show: ["a"], reveal: 200 } }, false);
+      expect(overlay).toHaveBeenCalledWith("story-route-0", expect.objectContaining({ lines: expect.objectContaining({ trim: [0, 1] }) }));
+      raf.mock.calls[0]![0](performance.now() + 500);
+      expect(stroke.setLook).toHaveBeenCalledOnce();
+      expect(stroke.set).toHaveBeenCalledOnce();
+      chapters.update(base, false);
+      expect(cancel).toHaveBeenCalledWith(123);
+      expect(stroke.remove).toHaveBeenCalledOnce();
+    } finally {
+      raf.mockRestore();
+      cancel.mockRestore();
+    }
   });
 
   it("raises the focused place without moving the camera or recreating markers", () => {
