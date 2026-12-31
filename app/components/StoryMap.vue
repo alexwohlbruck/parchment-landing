@@ -294,7 +294,7 @@ onBeforeUnmount(dispose);
   <div class="pointer-events-none fixed inset-0 z-[21]" :style="{ clipPath: clip }">
     <details
       class="pointer-events-auto absolute right-2 max-w-[80vw] rounded bg-black/60 p-1 text-right text-[10px] text-white"
-      :class="scene.trips || scene.places ? 'bottom-0 lg:bottom-2' : 'bottom-2'"
+      :class="scene.trips || scene.places ? 'bottom-[env(safe-area-inset-bottom,0px)] lg:bottom-2' : 'bottom-2'"
     >
       <summary class="cursor-pointer">© OpenStreetMap · Map credits</summary>
       <div v-for="credit in credits" :key="credit.name">

@@ -411,7 +411,8 @@ const anyOn = computed(() => (["directions", "transit", "search"] as const).some
     position: fixed;
     left: 0.75rem;
     right: 0.75rem;
-    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    /* Keep the map credit link below the final route or search result. */
+    bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px));
     margin: 0;
     max-height: var(--list-cap);
   }
