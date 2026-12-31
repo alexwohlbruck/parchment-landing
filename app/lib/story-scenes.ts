@@ -16,8 +16,7 @@
  * The keyframes are joined by a smooth curve (monotone cubic, through every
  * key, with no stop at any of them), so the flight reads as one move rather
  * than a list of stops. Each view drifts slowly while the reader is on it.
- * The basemap is the page's theme throughout, so the map never switches
- * theme mid-page (only when the reader switches the page's).
+ * In orbit the sky follows the sun. The city follows the page theme.
  */
 import type { StoryScene } from "~/components/StoryMap.vue";
 import type { EmbedCamera } from "~/lib/embed-protocol";
@@ -153,33 +152,39 @@ interface Key {
  * Sunrise, from low over the night side. Facing the Sun along a great circle,
  * the horizon is about HORIZON_DIST degrees ahead of the camera's ground point
  * at this pitch and zoom, and the Sun sits 90° past the horizon; so the camera
- * stands that far back from the subsolar point, facing it. Measured: 20° puts
- * a sliver of the disc above the limb.
+ * stands that far back from the subsolar point, facing it.
  *
  * `spin` (degrees) turns the planet under the sunrise: the camera circles the
  * axis through the Sun, always the same distance from it and always facing
  * it, so the Sun holds its place on the limb while the land slides past.
  * `sun` is the subsolar point at the map's time (`subsolarPoint`).
  */
-export const HORIZON_DIST = 17.6;
-const SUNRISE_ZOOM = 3.45;
+const SUNRISE_ZOOM = 4.2;
 const SUNRISE_PITCH = 70;
+const CALIBRATED_HEIGHT = 800;
+const LENS = 37;
 
 /**
- * The camera's height above the planet decides where the limb falls against
- * the Sun, and at a given zoom MapLibre puts it higher on a taller screen
- * (the frame spans the same pixels of the planet) and, on the globe, lower
- * nearer the poles (the planet is drawn larger by 1/cos(latitude), to match
- * the Mercator scale there). HORIZON_DIST was measured on an 800px-tall
- * screen at the sunrise over the Gulf of Guinea (`STORY_TIME`), so the zoom
- * is moved to put the camera at that same height, in radii, everywhere.
+ * Distance in globe radii from the surface target to the eye. Moving one
+ * zoom level doubles the globe's radius in pixels. Ressel's globe scale is
+ * independent of latitude, so a spin should never change its apparent size.
  */
-const CALIBRATED_HEIGHT = 800;
-let calibratedCos = 0;
-function sunriseZoom(center: LngLat, height: number) {
-  if (!calibratedCos) calibratedCos = Math.cos(destination(subsolarPoint(new Date(STORY_TIME)), 270, 90 + HORIZON_DIST)[1] * rad);
-  return SUNRISE_ZOOM + Math.log2(height / CALIBRATED_HEIGHT) + Math.log2(Math.cos(center[1] * rad) / calibratedCos);
+function horizon(zoom: number, height: number) {
+  const d = Math.PI * height / (Math.tan(LENS * rad / 2) * 512 * 2 ** zoom);
+  // The engine eases into pitch from a straight-down orbit at zoom two.
+  const u = Math.max(0, Math.min(1, (zoom - 2) / 2));
+  const p = SUNRISE_PITCH * u * u * (3 - 2 * u) * rad;
+  const back = d * Math.sin(p);
+  const up = 1 + d * Math.cos(p);
+  const tangent = Math.acos(1 / Math.hypot(back, up)) - Math.atan2(back, up);
+  return {
+    // Hold the centre of the solar disc just above the atmosphere.
+    distance: tangent * deg - 0.6,
+    // Height of the tangent in the unshifted viewport, as a fraction.
+    y: 0.5 - Math.tan(Math.PI / 2 - p - tangent) / (2 * Math.tan(LENS * rad / 2)),
+  };
 }
+export const HORIZON_DIST = horizon(SUNRISE_ZOOM, CALIBRATED_HEIGHT).distance;
 
 /**
  * Which way round from the Sun the sunrise stands, as a bearing from the
@@ -213,25 +218,17 @@ function azimuthFor(sun: LngLat, home: LngLat) {
 }
 
 /**
- * How far ahead the limb is with the camera `out` zoom levels further back
- * than the sunrise's: a camera at height h (in radii) sees the horizon
- * acos(1 / (1 + h)) of the way round, and backing off a zoom level doubles h.
- * HORIZON_DIST is that angle at `out` = 0, which fixes h there.
- */
-const HORIZON_HEIGHT = 1 / Math.cos(HORIZON_DIST * rad) - 1;
-/** Pitched this far over, height grows by less than the zoom's doubling; measured. */
-const HORIZON_GAIN = 0.15;
-function horizonDist(out: number) {
-  return out <= 0 ? HORIZON_DIST : Math.acos(1 / (1 + HORIZON_HEIGHT * 2 ** (HORIZON_GAIN * out))) * deg;
-}
-
-/**
  * `out` (zoom levels) backs the camera off for the entrance, keeping the
  * Sun on the limb: the planet is smaller and lower, and grows up into place.
  */
 export function sunriseKey(spin: number, sun: LngLat, height = CALIBRATED_HEIGHT, azimuth = 270, out = 0): Key {
-  const center = destination(sun, azimuth + spin, 90 + horizonDist(out));
-  return { at: 0, center, zoom: sunriseZoom(center, height) - out, pitch: SUNRISE_PITCH, bearing: initialBearing(center, sun), pad: 0.6 };
+  // Below this zoom Ressel levels off so far that the limb can leave a
+  // short landscape viewport entirely.
+  const zoom = Math.max(3.3, SUNRISE_ZOOM + Math.log2(height / CALIBRATED_HEIGHT) - out);
+  const limb = horizon(zoom, height);
+  const pad = 2 * (0.734 + out * 0.1 - limb.y);
+  const center = destination(sun, azimuth + spin, 90 + limb.distance);
+  return { at: 0, center, zoom, pitch: SUNRISE_PITCH, bearing: initialBearing(center, sun), pad };
 }
 
 /** Where the shot ends: a city, and the camera it is seen from. */
@@ -273,7 +270,7 @@ function keys(city: StoryCity, spin: number, sun: LngLat, height: number, out: n
  * into a loop. `t` is in seconds.
  */
 function drift(cam: Key, t: number, w: number): Key {
-  if (w <= 0) return cam;
+  if (w <= 0 || t === 0) return cam;
   const wave = (period: number, phase = 0) => Math.sin((2 * Math.PI * t) / period + phase) * w;
   const pan = (0.05 * 360) / 2 ** cam.zoom; // about a twentieth of a tile, in degrees
   return {
@@ -341,9 +338,7 @@ export function scrubCamera(p: number, height: number, city: StoryCity, sun: Lng
     t,
     Math.min(1, Math.max(0, (at - 0.05) / 0.2)) ** 2,
   );
-  // Rounded well below a pixel: the server and the browser can disagree in
-  // the last digit of a sine, and the opening camera is in the frame's
-  // address on both, which then would not hydrate.
+  // Round well below a pixel to keep server and browser poses identical.
   const round = (v: number, places: number) => Math.round(v * 10 ** places) / 10 ** places;
   return {
     center: [round(cam.center[0], 7), round(cam.center[1], 7)],
@@ -383,14 +378,12 @@ export function scrubScene(
 }
 
 /** Tiles to fetch while the reader is still on the hero: the way down home, and the chapters after. */
-export function storyPreload(city: StoryCity): (EmbedCamera & { layers?: string[] })[] {
-  // Transit comes on during the descent (TRANSIT_FROM): fetch its tiles too.
-  const transit = ["default:group:transit"];
+export function storyPreload(city: StoryCity): EmbedCamera[] {
   // The city overview the story ends on, then the scale the chapters' trips
   // are drawn at round its middle (their exact framing waits on the plan).
   return [
     { center: city.center, zoom: 8 },
-    { center: city.center, zoom: city.zoom - 4.5, layers: transit },
+    { center: city.center, zoom: city.zoom - 4.5 },
     { center: city.center, zoom: 12.5, pitch: 32 },
   ];
 }

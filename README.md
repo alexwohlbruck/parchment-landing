@@ -97,14 +97,21 @@ bun run preview
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 
-## Map style
+## Live map
 
-The fallback map's style (used when the app's embeddable map is unreachable)
-is baked from the app's own cartography:
+The story runs [Ressel](docs/ressel.md) in one canvas. Development and production
+builds stage the pinned public SDK on the site's own origin. Set
+`PARCHMENT_TILES_URL` or `PARCHMENT_TRANSIT_URL` to override the tile sources.
+
+The directions, transit and search panels still use the app's component frames.
+Set `PARCHMENT_EMBED_URL` to a local app's `/embed.html` to develop against it.
+When a frame is unavailable, a compact panel shows the same city's planner
+results and controls the map. Set the variable to an empty string to test this.
+
+With the dev server running, capture the fixed sunrise poster and exercise
+the live, slow-loading, retry and failure paths with Chromium.
 
 ```bash
-PARCHMENT_REPO=../parchment bun run build:map-style
+node scripts/render-sunrise.mjs http://localhost:3000/
+bun run check:globe http://localhost:3000/
 ```
-
-The live map itself is the app's `/embed.html`; point `PARCHMENT_EMBED_URL`
-at a local app (e.g. `http://localhost:5199/embed.html`) to develop against it.

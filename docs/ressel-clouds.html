@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Globe clouds · Ressel web SDK</title>
+<style>
+  body { margin: 0 auto; padding: 1.25rem; max-width: 60rem; font: 1rem/1.5 system-ui; color: #192633; background: #faf9f6 }
+  #globe { position: relative; height: min(55vh, 32rem); background: #0a1426 }
+  canvas { display: block; width: 100%; height: 100% }
+  pre { overflow: auto; padding: 1rem; background: #eaeff2 }
+  a { color: #005995 }
+</style>
+<h1>Globe clouds for Ressel</h1>
+<p>This example adds static cloud cover over a globe at the March equinox. Drag to rotate the globe or zoom in to see clouds fade over the ground.</p>
+<div id="globe"><canvas aria-label="Interactive Earth with static cloud cover"></canvas></div>
+<p><span id="status" role="status">Opening map…</span> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://mapterhorn.com/attribution">Mapterhorn</a> · <a href="https://earthobservatory.nasa.gov/">Clouds · NASA Earth Observatory</a></p>
+<h2>Use the extension</h2>
+<p>Serve the entire versioned Ressel build on your own origin so its worker can start. Put the canvas in a positioned container and set its width and height to 100%. Set <code>extensionOrigin</code> to the host of the cloud module and texture. Both files support cross-origin requests.</p>
+<p><a href="./ressel-clouds.mjs">Browser module</a> · <a href="./ressel-clouds.d.mts">TypeScript types</a> · <a href="/images/ressel-clouds.webp">NASA texture</a></p>
+<pre><code id="sample"></code></pre>
+<p>Pass the point beneath the sun as longitude and latitude in degrees. The default vertical field of view is 37°. Use the same lens for the layer and the map. A grayscale 2:1 equirectangular image sets cloud density. The overlay uses a second WebGL2 context and fades between zooms 5 and 6. Call <code>layer.remove()</code> to clear it early. Map destruction removes it automatically.</p>
+<script type="module" id="example">
+const extensionOrigin = location.origin;
+const status = document.getElementById("status");
+async function openGlobe() {
+  const { Ressel } = await import("/engines/ressel/public/__RESSEL_BUILD__/ressel.mjs");
+  const canvas = document.querySelector("#globe canvas");
+  const map = await Ressel.open(canvas, {
+    tiles: "https://api.parchment.app/proxy/barrelman",
+    camera: { center: { lon: 0, lat: 0 }, zoom: 2 },
+    look: { shape: "globe", light: { time: new Date("2026-03-20T12:07:00Z") } },
+    maxPixels: 1200000,
+  });
+  let graphicsAvailable = true;
+  let description = "Loading cloud cover…";
+  function update() {
+    status.textContent = graphicsAvailable ? description : "Map graphics unavailable";
+  }
+  map.on("lost", () => { graphicsAvailable = false; update(); });
+  map.on("restored", () => { graphicsAvailable = true; update(); });
+  map.on("error", event => {
+    if (event.source === "graphics") { graphicsAvailable = false; update(); }
+  });
+  update();
+  try {
+    const { addGlobeClouds } = await import(extensionOrigin + "/engines/ressel/extensions/ressel-clouds.mjs");
+    const layer = await addGlobeClouds(map, {
+      canvas,
+      image: extensionOrigin + "/images/ressel-clouds.webp",
+      sun: { lon: 0, lat: 0 },
+    });
+    description = "Globe with static clouds";
+  } catch (error) {
+    description = "Globe without cloud cover";
+    console.warn("Cloud cover unavailable", error);
+  }
+  update();
+}
+openGlobe().catch(error => {
+  status.textContent = "Map unavailable";
+  console.error(error);
+});
+</script>
+<script>
+  const source = document.getElementById("example").textContent.trim();
+  document.getElementById("sample").textContent = source.replace("location.origin", JSON.stringify(location.origin));
+</script>
+</html>

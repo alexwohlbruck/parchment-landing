@@ -17,6 +17,24 @@ import {
 
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
+  // Nuxt excludes declarations from public assets by default. Ship the SDK extension types.
+  ignore: ["!**/engines/ressel/extensions/ressel-clouds.d.mts"],
+  routeRules: {
+    // The runtime, workers and fonts share a versioned directory.
+    "/engines/ressel/public/**": {
+      headers: { "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" },
+    },
+    "/engines/ressel/extensions/ressel-clouds.mjs": {
+      headers: { "Content-Type": "text/javascript; charset=utf-8", "Access-Control-Allow-Origin": "*" },
+    },
+    "/images/ressel-clouds.webp": {
+      headers: { "Access-Control-Allow-Origin": "*" },
+    },
+    // The .mts suffix alone is commonly inferred to be MPEG transport video.
+    "/engines/ressel/extensions/ressel-clouds.d.mts": {
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": "*" },
+    },
+  },
   devtools: { enabled: true },
   css: ["~/assets/css/tailwind.css"],
   components: [
@@ -30,9 +48,8 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
   nitro: {
-    // parchment.app deploys to Netlify, which serves SSR via functions — the
-    // "bun" preset builds a standalone Bun server Netlify can't run (→ 404).
-    preset: "netlify",
+    // Production uses Netlify Functions. Vercel needs its own SSR output for PR previews.
+    preset: process.env.VERCEL === "1" ? "vercel" : "netlify",
   },
   runtimeConfig: {
     // Proves a request to the chapters' endpoints is this server rendering
@@ -68,6 +85,7 @@ export default defineNuxtConfig({
       githubUrl: GITHUB_URL,
       releasesUrl: RELEASES_URL,
       barrelmanUrl: process.env.BARRELMAN_URL || BARRELMAN_URL,
+      transitUrl: process.env.PARCHMENT_TRANSIT_URL || "https://api.parchment.app/proxy/portolan",
       tilesUrl: process.env.PARCHMENT_TILES_URL || TILES_URL,
       // `??`, not `||`: an empty PARCHMENT_EMBED_URL means "no embed".
       embedUrl: process.env.PARCHMENT_EMBED_URL ?? EMBED_URL,
