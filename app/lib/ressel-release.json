@@ -1,5 +1,5 @@
 {
-  "build": "r32-1b9a34d08",
+  "build": "r32-7a1df3e79",
   "sha256": {
     "fonts/atlas-italic.ttf": "510ff2910d5eff80d766f4b9097c227cbac4c4d728c60aa9781499133b129b06",
     "fonts/atlas-sc.ttf": "6d54cb7db3bb80f36415e100fe6204c0c800ae9cc6fd13500a26e87c5455f850",
@@ -16,7 +16,7 @@
     "ressel.mjs": "a9475b1ec417c73285c1078240b36cceed6d2881d2eb7a70b6a06f1ed26e4a4b",
     "ressel_own.mjs": "c8a12edda5e2c01029b558756374a2f645182c3c5b769010d1e83fbf17b48a90",
     "ressel_web.js": "ab46d2fa971ca148953ffb9292b5341f2c397fbbc75f137204be243f37ef6c1b",
-    "ressel_web_bg.wasm": "203118637c5397f7a2ab7dff0c30fc0c744cf6a17b348c41b3399bdf26a8050a",
+    "ressel_web_bg.wasm": "cbb81c6ff2f196a2178370d4df7abf64222de4d0a5a6fbd07a2d4fd74e17dca9",
     "ressel_web_style.js": "d0e4a5c295b11a3b7c3a04795b140266a623d4b23acb04bed3bd7549b4c92113",
     "ressel_web_style_bg.wasm": "e791bf287851615f62300c35e4703014215f296000588cc4c078b1eef7d86416",
     "ressel_worker.js": "f960231b20ab92ace2df36806a70507db998ca4a7a4563c0c2f50d7eba090a31",
