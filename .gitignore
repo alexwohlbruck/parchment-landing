@@ -24,8 +24,9 @@ logs
 !.env.example
 
 .globe-data
-# Local Netlify folder
+# Local hosting outputs
 .netlify
+.vercel
 globe-check/
 
 # Public Ressel distribution verified and staged at build time.

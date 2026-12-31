@@ -48,9 +48,8 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
   },
   nitro: {
-    // parchment.app deploys to Netlify, which serves SSR via functions — the
-    // "bun" preset builds a standalone Bun server Netlify can't run (→ 404).
-    preset: "netlify",
+    // Production uses Netlify Functions. Vercel needs its own SSR output for PR previews.
+    preset: process.env.VERCEL === "1" ? "vercel" : "netlify",
   },
   runtimeConfig: {
     // Proves a request to the chapters' endpoints is this server rendering
