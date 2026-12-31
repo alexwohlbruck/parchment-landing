@@ -1,0 +1,25 @@
+{
+  "build": "r32-272fdd127",
+  "sha256": {
+    "fonts/atlas-italic.ttf": "510ff2910d5eff80d766f4b9097c227cbac4c4d728c60aa9781499133b129b06",
+    "fonts/atlas-sc.ttf": "6d54cb7db3bb80f36415e100fe6204c0c800ae9cc6fd13500a26e87c5455f850",
+    "fonts/eb-garamond-medium.ttf": "89a9c83623fbebe776092d99e45a32ca602ef84b1dd3d8067f7785bbd7eb6032",
+    "fonts/geist-regular.ttf": "2d8315c7669ed40c1fca1394cb7036befcd302fb174b29fed8ee9e2c4429bc95",
+    "fonts/geist-semibold.ttf": "a540a7aa664d08efec6d76990f5b1de5e2ce894e03b03d33ad5eeee7bbb9fb67",
+    "fonts/inter-medium.ttf": "2776b77439d8ce482bb17e174b29da1c8fe8796afc6a9e2ec49dfdd88d78a3b4",
+    "fonts/inter-semibold.ttf": "7e8f9eb19938343b4bbfffbfc45736b565b22c54e329dfc38a80a3aa4a70d618",
+    "fonts/outfit-regular.ttf": "cc985900cdc121deaae654794442f6ba6e83652be39fddcbc0aa588dfbbf6e04",
+    "fonts/outfit-semibold.ttf": "0d106b06b6ae47eaaa4b4bfbe0f0bf7bf3aee97f1d19eb079b212a414f63db2a",
+    "fonts/roboto-medium.ttf": "fb3ba8a025cc54af915e7fdc48abf093f4ba7453bd32acfbbd1ac66d85a2a633",
+    "fonts/roboto-regular.ttf": "e88178749e6b37adff472a3635bd8348640f6d83a5b6554d351d35a74118e48c",
+    "fonts/wide-capitals.ttf": "f13ba998b219e3a6680a6ea185410efd8768d751996da8f57b28303c0c3695fd",
+    "ressel.mjs": "80183c9d7dbb670ad5f8cc295cac6e50e65488979313d272dacb46c693fb6a0a",
+    "ressel_own.mjs": "c8a12edda5e2c01029b558756374a2f645182c3c5b769010d1e83fbf17b48a90",
+    "ressel_web_bg.wasm": "afe4815f37580ad4049e9c9d7badcb8b02e8ff8ffed7f52458ac5d7edbf56f07",
+    "ressel_web.js": "a575db4e45ab80a7596312ecfa8047078cb6634c856cabb39ff414fc8fddf0b0",
+    "ressel_web_style_bg.wasm": "72f752c0762b6d359c4764f7a8f711b0dbce08890f3a55c68d3c2cfd9286c0a7",
+    "ressel_web_style.js": "d0e4a5c295b11a3b7c3a04795b140266a623d4b23acb04bed3bd7549b4c92113",
+    "ressel_worker.js": "f960231b20ab92ace2df36806a70507db998ca4a7a4563c0c2f50d7eba090a31",
+    "surface.webp": "5af81942d5c24c0ede8113e9d56243b8c0254e1c67d4652663660a35fe3bd18d"
+  }
+}

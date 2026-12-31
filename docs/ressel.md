@@ -31,7 +31,7 @@ same path on that preview's host.
 
 ### Use from another site
 
-1. Copy the verified `public/engines/ressel/public/r32-272fdd127/` directory
+1. Copy the verified `public/engines/ressel/public/r32-3a6b45ebd/` directory
    to your site's public root under the same path. The worker, Wasm, helper
    scripts and fonts must stay beside the SDK. Serve Wasm as `application/wasm`
    and modules and workers as JavaScript. Your app needs a WebGL2 browser and
@@ -50,7 +50,7 @@ same path on that preview's host.
 </div>
 <p>© OpenStreetMap contributors · Mapterhorn · Clouds by NASA Earth Observatory</p>
 <script type="module">
-  import { Ressel } from "/engines/ressel/public/r32-272fdd127/ressel.mjs";
+  import { Ressel } from "/engines/ressel/public/r32-3a6b45ebd/ressel.mjs";
   const extensionOrigin = "https://parchment.app";
   const canvas = document.querySelector("#earth");
   const map = await Ressel.open(canvas, {
