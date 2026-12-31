@@ -6,14 +6,15 @@ For a standalone test or a fresh download, run `node scripts/prepare-ressel.mjs`
 
 The build reads the release and SHA-256 digests from
 [`ressel-release.json`](../app/lib/ressel-release.json). It checks each local
-file, fetches missing or damaged files from the public API or the map site,
-and fails if neither returns the pinned bytes. To upgrade, review and replace the
-build identifier and all hashes together. Both production endpoints serve
-only the current release. Rotate the pin when a new release replaces it, or
-restore the verified files from an existing build cache before a fresh build.
-The previous deployment keeps its own workers and Wasm until replaced.
-Only the compiled files in that list
-are fetched. Keep the module, worker, Wasm files, fonts and helpers together
+file, tries the public API and map site, then the versioned copy on
+parchment.app if the upstream hosts have rotated to a new release. Each
+download must match the pinned bytes. A build fails if no host has them.
+
+When upgrading, copy the current manifest to `app/lib/ressel-previous.json`
+and replace the active build identifier and hashes together. The build stages
+both versions, using parchment.app first for the previous release. This lets
+open tabs finish loading their own workers, Wasm and fonts after a deploy.
+Only the compiled files in those manifests are fetched. Keep the module, worker, Wasm files, fonts and helpers together
 under the same versioned path on the site's origin. The browser loader retries
 a failed dynamic import once while online, using a fresh URL.
 
