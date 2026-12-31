@@ -44,3 +44,7 @@ for (const file of ["ressel-clouds.mjs", "ressel-clouds.d.mts"]) {
   const source = await readFile(new URL(`../app/lib/${file}`, import.meta.url));
   await writeFile(resolve(extensions, file), source);
 }
+
+// The example imports the same pinned build from the consumer's own origin.
+const example = await readFile(new URL("../docs/ressel-clouds.html", import.meta.url), "utf8");
+await writeFile(resolve(extensions, "example.html"), example.replaceAll("__RESSEL_BUILD__", build));

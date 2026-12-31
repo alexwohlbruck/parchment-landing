@@ -67,6 +67,7 @@ jobs:
         run: |
           PORT=4792 node .output/server/index.mjs &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://localhost:4792/ && break; sleep 2; done
+          node scripts/check-cloud-extension.mjs http://localhost:4792/
           node scripts/check-globe.mjs http://localhost:4792/
       - uses: actions/upload-artifact@v4
         if: failure()

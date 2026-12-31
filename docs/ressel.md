@@ -8,7 +8,11 @@ The build reads the release and SHA-256 digests from
 [`ressel-release.json`](../app/lib/ressel-release.json). It checks each local
 file, fetches missing or damaged files from the public API or the map site,
 and fails if neither returns the pinned bytes. To upgrade, review and replace the
-build identifier and all hashes together. Only the compiled files in that list
+build identifier and all hashes together. Both production endpoints serve
+only the current release. Rotate the pin when a new release replaces it, or
+restore the verified files from an existing build cache before a fresh build.
+The previous deployment keeps its own workers and Wasm until replaced.
+Only the compiled files in that list
 are fetched. Keep the module, worker, Wasm files, fonts and helpers together
 under the same versioned path on the site's origin. The browser loader retries
 a failed dynamic import once while online, using a fresh URL.
@@ -19,22 +23,54 @@ a failed dynamic import once while online, using a fresh URL.
 Ressel's perspective globe. It runs in a browser as an ES module with no build
 tools. Copy the module and its [TypeScript declaration](../app/lib/ressel-clouds.d.mts)
 together, or use the files served under `/engines/ressel/extensions/`.
-The host canvas should fill a positioned container. For a map with a fixed
-sun, pass the corresponding subsolar longitude and latitude in degrees.
+The [runnable example](./ressel-clouds.html) is served with its version
+filled in at [`/engines/ressel/extensions/example.html`](https://parchment.app/engines/ressel/extensions/example.html).
+It includes the code you can copy into a second app. On a preview, open the
+same path on that preview's host.
 
-```js
-import { addGlobeClouds } from "/engines/ressel/extensions/ressel-clouds.mjs";
+### Use from another site
 
-// Given an open Ressel map and its HTML canvas, at the March equinox near noon UTC.
-const layer = await addGlobeClouds(map, {
-  canvas,
-  image: "/images/ressel-clouds.webp",
-  sun: { lon: 0, lat: 0 },
-  lens: 37,
-  opacity: 0.88,
-});
-// Call layer.remove() to turn it off early. Destroying the map removes it too.
+1. Copy the verified `public/engines/ressel/public/r32-272fdd127/` directory
+   to your site's public root under the same path. The worker, Wasm, helper
+   scripts and fonts must stay beside the SDK. Serve Wasm as `application/wasm`
+   and modules and workers as JavaScript. Your app needs a WebGL2 browser and
+   a CORS-enabled Ressel tile endpoint.
+2. Provide a positioned container with a canvas that fills it. Display map data
+   and texture credits in your page. The example uses the public Parchment tile
+   endpoint. Configure your own provider for production use.
+3. Import the SDK from your site and the extension from its host. To self-host
+   both, copy the extension and texture too and set `extensionOrigin` to
+   `location.origin`. For TypeScript, import a local copy of the module with
+   `ressel-clouds.d.mts` next to it. No package or build tool is required.
+
+```html
+<div style="position:relative;height:420px">
+  <canvas id="earth" style="width:100%;height:100%"></canvas>
+</div>
+<p>© OpenStreetMap contributors · Mapterhorn · Clouds by NASA Earth Observatory</p>
+<script type="module">
+  import { Ressel } from "/engines/ressel/public/r32-272fdd127/ressel.mjs";
+  const extensionOrigin = "https://parchment.app";
+  const canvas = document.querySelector("#earth");
+  const map = await Ressel.open(canvas, {
+    tiles: "https://api.parchment.app/proxy/barrelman",
+    camera: { center: { lon: 0, lat: 0 }, zoom: 2 },
+    look: { shape: "globe", light: { time: new Date("2026-03-20T12:07:00Z") } },
+  });
+  const { addGlobeClouds } = await import(extensionOrigin + "/engines/ressel/extensions/ressel-clouds.mjs");
+  const layer = await addGlobeClouds(map, {
+    canvas,
+    image: extensionOrigin + "/images/ressel-clouds.webp",
+    sun: { lon: 0, lat: 0 },
+    lens: 37,
+    opacity: 0.88,
+  });
+  // Call layer.remove() to turn it off early. Destroying the map removes it too.
+</script>
 ```
+
+Use the subsolar longitude and latitude in degrees at the map's fixed time.
+The example approximates this at the March equinox near noon UTC.
 
 Supply a 2:1 equirectangular grayscale image with north at the top and Greenwich
 at its center. White represents thick clouds. Remote images must allow CORS.
@@ -52,3 +88,9 @@ unavailable the host can catch the rejection and continue without clouds.
 The texture and sun are fixed for the lifetime of the layer. Use a composited
 browser screenshot for stills, since the SDK's own picture export only captures
 the underlying map. Run `bun run test` for projection, teardown and import tests.
+
+
+To exercise a separate origin, run `node scripts/check-cloud-extension.mjs
+http://localhost:4792/` against a Node production build. It imports the
+extension across origins, reads its declaration and loads the NASA image,
+then checks that the SDK starts a worker on the consumer's own origin.
