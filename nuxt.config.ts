@@ -19,6 +19,12 @@ export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
   // Nuxt excludes declarations from public assets by default. Ship the SDK extension types.
   ignore: ["!**/engines/ressel/extensions/ressel-clouds.d.mts"],
+  routeRules: {
+    // The .mts suffix alone is commonly inferred to be MPEG transport video.
+    "/engines/ressel/extensions/ressel-clouds.d.mts": {
+      headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": "*" },
+    },
+  },
   devtools: { enabled: true },
   css: ["~/assets/css/tailwind.css"],
   components: [

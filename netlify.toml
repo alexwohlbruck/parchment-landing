@@ -22,7 +22,7 @@
     X-Content-Type-Options = "nosniff"
 
 [[headers]]
-  for = "/engines/ressel/extensions/*"
+  for = "/engines/ressel/extensions/ressel-clouds.mjs"
   [headers.values]
     Access-Control-Allow-Origin = "*"
 
