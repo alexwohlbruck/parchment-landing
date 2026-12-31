@@ -1,5 +1,5 @@
 {
-  "build": "r32-3a6b45ebd",
+  "build": "r32-1b9a34d08",
   "sha256": {
     "fonts/atlas-italic.ttf": "510ff2910d5eff80d766f4b9097c227cbac4c4d728c60aa9781499133b129b06",
     "fonts/atlas-sc.ttf": "6d54cb7db3bb80f36415e100fe6204c0c800ae9cc6fd13500a26e87c5455f850",
@@ -13,12 +13,12 @@
     "fonts/roboto-medium.ttf": "fb3ba8a025cc54af915e7fdc48abf093f4ba7453bd32acfbbd1ac66d85a2a633",
     "fonts/roboto-regular.ttf": "e88178749e6b37adff472a3635bd8348640f6d83a5b6554d351d35a74118e48c",
     "fonts/wide-capitals.ttf": "f13ba998b219e3a6680a6ea185410efd8768d751996da8f57b28303c0c3695fd",
-    "ressel.mjs": "80183c9d7dbb670ad5f8cc295cac6e50e65488979313d272dacb46c693fb6a0a",
+    "ressel.mjs": "a9475b1ec417c73285c1078240b36cceed6d2881d2eb7a70b6a06f1ed26e4a4b",
     "ressel_own.mjs": "c8a12edda5e2c01029b558756374a2f645182c3c5b769010d1e83fbf17b48a90",
-    "ressel_web_bg.wasm": "8d76c00fe4d056ab3114d6d1a93358e9b9cdbf3391e2e60f77b470886b66e171",
-    "ressel_web.js": "a575db4e45ab80a7596312ecfa8047078cb6634c856cabb39ff414fc8fddf0b0",
-    "ressel_web_style_bg.wasm": "91f514f61d1e2dc7f8741d07941fd7713eca9b8ff42d2a4a4ccc83f19200f621",
+    "ressel_web.js": "ab46d2fa971ca148953ffb9292b5341f2c397fbbc75f137204be243f37ef6c1b",
+    "ressel_web_bg.wasm": "203118637c5397f7a2ab7dff0c30fc0c744cf6a17b348c41b3399bdf26a8050a",
     "ressel_web_style.js": "d0e4a5c295b11a3b7c3a04795b140266a623d4b23acb04bed3bd7549b4c92113",
+    "ressel_web_style_bg.wasm": "e791bf287851615f62300c35e4703014215f296000588cc4c078b1eef7d86416",
     "ressel_worker.js": "f960231b20ab92ace2df36806a70507db998ca4a7a4563c0c2f50d7eba090a31",
     "surface.webp": "5af81942d5c24c0ede8113e9d56243b8c0254e1c67d4652663660a35fe3bd18d"
   }
