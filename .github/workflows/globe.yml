@@ -58,6 +58,11 @@ jobs:
         run: bun run build
         env:
           NITRO_PRESET: node-server
+      - name: Verify published cloud extension and types
+        run: |
+          for file in ressel-clouds.mjs ressel-clouds.d.mts; do
+            cmp "app/lib/$file" ".output/public/engines/ressel/extensions/$file"
+          done
       - name: Check the globe on the build
         run: |
           PORT=4792 node .output/server/index.mjs &
