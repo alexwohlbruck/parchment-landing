@@ -20,6 +20,16 @@ export default defineNuxtConfig({
   // Nuxt excludes declarations from public assets by default. Ship the SDK extension types.
   ignore: ["!**/engines/ressel/extensions/ressel-clouds.d.mts"],
   routeRules: {
+    // The runtime, workers and fonts share a versioned directory.
+    "/engines/ressel/public/**": {
+      headers: { "Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" },
+    },
+    "/engines/ressel/extensions/ressel-clouds.mjs": {
+      headers: { "Content-Type": "text/javascript; charset=utf-8", "Access-Control-Allow-Origin": "*" },
+    },
+    "/images/ressel-clouds.webp": {
+      headers: { "Access-Control-Allow-Origin": "*" },
+    },
     // The .mts suffix alone is commonly inferred to be MPEG transport video.
     "/engines/ressel/extensions/ressel-clouds.d.mts": {
       headers: { "Content-Type": "text/plain; charset=utf-8", "Access-Control-Allow-Origin": "*" },
